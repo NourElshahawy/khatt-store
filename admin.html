@@ -276,7 +276,7 @@ const money=v=>`${S.currency}${Math.round((Number(v)||0)*100)/100}`;
 const fdate=t=>new Date(t).toLocaleDateString('ar-EG',{day:'numeric',month:'short'});
 const ftime=t=>new Date(t).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
 const left=o=>Math.max(0,(Number(o.price)||0)-(Number(o.paid)||0));
-function toast(m){const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
+function toast(m){const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),/فشل|اتمنع|اكتب/.test(m)?7000:3200)}
 async function loadOrders(){
   if(!live){orders=SAMPLE;$('oNote').textContent='بيانات تجريبية — الحجوزات الحقيقية هتظهر هنا بعد ربط Supabase.';return renderOrders()}
   const {data,error}=await sb.from('reservations').select('*').order('created_at',{ascending:false}).limit(1000);
@@ -343,9 +343,9 @@ function renderSheet(){
   <div class="box"><h3>خطوات الطلب</h3><ol class="steps">
     ${st(0,'الطلب اتسجل','العميل طلب من الموقع.','')}
     ${st(1,'العربون',Number(o.paid)>0?`اتدفع ${esc(money(o.paid))}.`:'سجّل أول دفعة فوق وهتعدّي الخطوة دي لوحدها.','')}
-    ${st(2,'رسم الاسم وموافقة العميل',o.status==='changes_requested'?`العميل طلب تعديل: «${esc(o.customer_note||'')}»`:o.status==='drawing_sent'?'الرسم اتبعت — مستنيين العميل يوافق من اللينك.':'ارفع صورة رسم الاسم وابعتهاله يوافق عليها.',
+    ${st(2,'رسم الاسم وموافقة العميل',s>2?'العميل وافق على الرسم.':o.status==='changes_requested'?`العميل طلب تعديل: «${esc(o.customer_note||'')}»`:o.status==='drawing_sent'?'الرسم اتبعت — مستنيين العميل يوافق من اللينك.':'ارفع صورة رسم الاسم وابعتهاله يوافق عليها.',
       `${o.drawing_url?`<img class="drw" src="${esc(o.drawing_url)}" alt="رسم الاسم">`:''}<label class="hint">صورة الرسم<input class="in" type="file" id="dFile" accept="image/*"></label><div class="r2">${o.drawing_url?`<button class="btn" type="button" data-a="senddrawing">${o.status==='drawing_sent'?'ابعت الإيميل تاني':'ابعت الرسم للعميل'}</button><button class="btn sec" type="button" data-a="copylink">انسخ لينك الموافقة</button>`:''}</div>`)}
-    ${st(3,'التصنيع','العميل وافق — ابدأ قطع الاسم.',`<button class="btn" type="button" data-a="cut">بدأ التصنيع</button>`)}
+    ${st(3,'التصنيع',s>3?'اتقطع واتلمّع.':'العميل وافق — ابدأ قطع الاسم.',`<button class="btn" type="button" data-a="cut">بدأ التصنيع</button>`)}
     ${st(4,'الشحن',o.tracking?`${esc(o.carrier)} — ${esc(o.tracking)}`:'لما القطعة تخلص سجّل شركة الشحن ورقم التتبع.',`${left(o)>0&&S.depositUrl?`<button class="btn sec" type="button" data-a="mailbal">اطلب باقي المبلغ (${esc(money(left(o)))})</button>`:''}<div class="r2"><input class="in" id="shC" placeholder="شركة الشحن (DHL, Aramex…)" value="${esc(o.carrier||'')}"><input class="in" id="shT" placeholder="رقم التتبع" dir="ltr" value="${esc(o.tracking||'')}"></div><button class="btn" type="button" data-a="ship">اتشحن — ابعت رقم التتبع للعميل</button>`)}
     ${st(5,'التسليم',o.status==='delivered'?'القطعة وصلت للعميل.':'سجّلها لما العميل يستلم.',`<button class="btn ok" type="button" data-a="deliver">اتسلم للعميل</button>`)}
   </ol></div>

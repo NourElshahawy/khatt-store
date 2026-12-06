@@ -99,3 +99,4 @@ drop policy if exists "visitors reserve" on reservations;
 create policy "visitors reserve" on reservations for insert to anon
   with check (status = 'new' and paid = 0 and payments = '[]'::jsonb and history = '[]'::jsonb
               and drawing_url is null and approval_token is null and carrier is null and tracking is null);
+create policy "admins read drawings" on storage.objects for select to authenticated using (bucket_id = 'drawings');
