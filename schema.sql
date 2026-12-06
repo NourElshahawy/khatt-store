@@ -54,3 +54,6 @@ grant execute on function drop_stats(text), ref_count(text) to anon, authenticat
 grant insert on reservations to anon;
 grant select on site_content, site_settings to anon;
 grant all on reservations, site_content, site_settings to authenticated;
+
+-- live "new order" alerts in the dashboard
+alter publication supabase_realtime add table reservations;
