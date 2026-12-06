@@ -10,4 +10,4 @@ Static site, no build step.
 | `schema.sql` | Database tables, security rules and counters — run once in Supabase SQL editor |
 | `photos/` | Product photos (paths listed in the dashboard → settings) |
 
-Deploys on Vercel as a static site. Dashboard: `/admin.html` (Supabase email + password login).
+Live: https://khatt-store-sigma.vercel.app — dashboard at `/admin` (email login link, only invited admins).

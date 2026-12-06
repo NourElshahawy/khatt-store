@@ -59,7 +59,7 @@ window.KHATT={
   "dropName": "drop-01",
   "dropSize": 100,
   "depositUrl": "",
-  "site": "",
+  "site": "https://khatt-store-sigma.vercel.app",
   "photos": [
    "photos/gold-nour.jpg"
   ]
