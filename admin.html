@@ -328,6 +328,7 @@ async function boot(){
   await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
   sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY);
   sb.auth.onAuthStateChange((ev,session)=>{if(session)start()});
+  if(/error_code=otp_expired/.test(location.hash)){$('lgMsg').textContent='اللينك ده اتستخدم قبل كده أو انتهى — اطلب لينك جديد.';history.replaceState(null,'',location.pathname)}
   const {data}=await sb.auth.getSession();
   if(data.session)start();else $('login').hidden=false;
 }
@@ -336,7 +337,7 @@ $('login').addEventListener('submit',async e=>{e.preventDefault();$('lgMsg').tex
   $('lgBtn').disabled=true;
   const {error}=await sb.auth.signInWithOtp({email:mail,options:{shouldCreateUser:false,emailRedirectTo:location.origin+location.pathname}});
   $('lgBtn').disabled=false;
-  if(error){$('lgMsg').style.color='var(--bad)';$('lgMsg').textContent='الإيميل ده مش مسجّل كأدمن، أو اتبعت لينك من شوية — استنى دقيقة وجرّب.';return}
+  if(error){$('lgMsg').style.color='var(--bad)';$('lgMsg').textContent=error.status===429?'اتبعت لينكات كتير الساعة دي (الحد المجاني إيميلين في الساعة) — استخدم آخر لينك وصلك، أو جرّب بعد شوية.':'الإيميل ده مش مسجّل كأدمن.';return}
   $('lgMsg').style.color='var(--ok)';$('lgMsg').textContent='بعتنا اللينك — افتح الإيميل من نفس الجهاز واضغط عليه.'});
 $('logout').addEventListener('click',async()=>{await sb.auth.signOut();location.reload()});
 boot().catch(()=>{$('demoBar').hidden=false;$('demoBar').textContent='مقدرتش أتصل بـ Supabase — راجع الرابط والمفتاح في content.js.'});
