@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Khatt dashboard</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Amiri:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm workbench — the shop's back room, not its window.
+   IDEA: the jeweller's order book: languages as tabs, every line of the site editable in place.
+   PICTURE: the content editor itself, open on load.
+   COLOUR+TYPE: cream paper #fff4ea, burgundy #59171b for structure, peach highlights; IBM Plex Sans Arabic.
+   LAYOUT: header, tabs, one working column, sticky save bar. */
+:root{color-scheme:light;--bg:#fff4ea;--card:#fff;--ink:#2a0a0d;--vel:#59171b;--peach:#fed7b8;--line:#ecd3c0;--mute:#7a5a55;--ok:#1d6b3a;--bad:#a3141c}
+html{scrollbar-color:#59171b #f3e2d4;scrollbar-width:thin}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:#f3e2d4}
+::-webkit-scrollbar-thumb{background:#59171b;border-radius:99px;border:2px solid #f3e2d4}
+[hidden]{display:none!important}*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.3}
+button,input,select,textarea{font:inherit}
+:focus-visible{outline:2px solid var(--vel);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--vel);color:var(--peach);font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.sec{background:transparent;color:var(--vel);border:1px solid var(--line)}.btn[disabled]{opacity:.5;cursor:not-allowed}
+.in{width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:16px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--vel);color:var(--peach);padding:12px max(4vw,16px);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.top .lg{width:120px;color:var(--peach)}.top .lg svg{display:block;width:100%;height:auto}
+.top .r{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.top .btn.sec{color:var(--peach);border-color:rgba(254,215,184,.35)}
+.badge{font-size:13px;padding:4px 10px;border-radius:99px;background:rgba(254,215,184,.15)}
+.demo{background:#fff1d6;border-bottom:1px solid #f0d49c;padding:10px max(4vw,16px);font-size:14px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;padding:14px max(4vw,16px) 0;max-width:1100px;margin:0 auto}
+.tab{min-height:44px;padding:0 16px;border-radius:12px 12px 0 0;border:1px solid var(--line);border-bottom:0;background:transparent;color:var(--mute);cursor:pointer}
+.tab[aria-selected=true]{background:var(--card);color:var(--vel);font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px) 120px}
+.view{background:var(--card);border:1px solid var(--line);border-radius:0 16px 16px 16px;padding:clamp(16px,3vw,28px)}
+.view[hidden]{display:none}
+</style>
+<header class="top">
+  <div style="display:flex;align-items:center;gap:14px"><span class="lg"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Khatt" viewBox="0 0 300 120"><defs><linearGradient id="kg0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3cf"/><stop offset=".4" stop-color="#e9bf65"/><stop offset=".75" stop-color="#a8742a"/><stop offset="1" stop-color="#f3d58b"/></linearGradient></defs><path d="M20,-4 C22,22 18,40 12.5,52" fill="none" stroke="url(#kg0)" stroke-width="2.4" stroke-dasharray="4.5 2.2" stroke-linecap="round"/><path d="M100,-4 C98,22 102,40 107.5,52" fill="none" stroke="url(#kg0)" stroke-width="2.4" stroke-dasharray="4.5 2.2" stroke-linecap="round"/><circle cx="12.5" cy="57" r="4.6" fill="none" stroke="url(#kg0)" stroke-width="2.4"/><circle cx="107.5" cy="57" r="4.6" fill="none" stroke="url(#kg0)" stroke-width="2.4"/><path transform="translate(13 84)" d="M36.4 -15.600000000000001Q38.300000000000004 -17.5 40.35000000000001 -19.35Q42.400000000000006 -21.200000000000003 44.800000000000004 -22.5Q45.300000000000004 -22.8 45.85000000000001 -22.9Q46.400000000000006 -23.0 46.800000000000004 -23.0Q48.0 -23.0 49.2 -22.4Q50.400000000000006 -21.8 50.7 -21.200000000000003Q51.2 -20.200000000000003 51.2 -20.200000000000003V-20.1Q47.900000000000006 -18.5 44.150000000000006 -17.450000000000003Q40.400000000000006 -16.400000000000002 36.4 -15.600000000000001ZM1.3 -12.200000000000001Q0.9 -12.200000000000001 0.65 -12.100000000000001Q0.4 -12.0 0.2 -11.8Q-0.4 -11.4 -0.45 -10.3Q-0.5 -9.200000000000001 0.2 -8.8Q3.7 -5.7 8.1 -3.45Q12.5 -1.2000000000000002 17.900000000000002 -0.1Q18.3 0.0 18.700000000000003 0.0Q19.1 0.0 19.5 0.0Q23.400000000000002 0.0 28.200000000000003 -1.3Q32.9 -2.6 37.150000000000006 -4.15Q41.400000000000006 -5.7 45.1 -7.800000000000001Q49.0 -10.0 52.3 -13.05Q55.6 -16.1 58.400000000000006 -19.700000000000003Q59.800000000000004 -21.6 61.150000000000006 -24.05Q62.5 -26.5 62.5 -29.200000000000003Q62.5 -31.3 61.400000000000006 -33.0Q59.2 -35.800000000000004 55.0 -36.1Q51.0 -36.4 45.900000000000006 -32.5Q41.300000000000004 -28.200000000000003 36.900000000000006 -23.550000000000004Q32.5 -18.900000000000002 28.400000000000002 -14.100000000000001Q23.200000000000003 -13.3 17.55 -12.700000000000001Q11.9 -12.100000000000001 6.0 -12.100000000000001Q4.800000000000001 -12.100000000000001 3.6500000000000004 -12.100000000000001Q2.5 -12.100000000000001 1.3 -12.200000000000001ZM27.8 -47.800000000000004 29.900000000000002 -16.400000000000002Q30.0 -15.5 30.85 -15.350000000000001Q31.700000000000003 -15.200000000000001 32.1 -15.9L39.400000000000006 -27.5L37.4 -58.900000000000006Q37.300000000000004 -59.800000000000004 36.5 -60.0Q35.7 -60.2 35.2 -59.400000000000006ZM85.0 -35.400000000000006 78.4 -41.7Q78.0 -42.1 77.45 -42.0Q76.9 -41.900000000000006 76.60000000000001 -41.5Q74.7 -39.0 72.75 -36.6Q70.8 -34.2 68.8 -31.700000000000003Q68.2 -30.900000000000002 68.9 -30.200000000000003L75.60000000000001 -23.900000000000002Q76.0 -23.5 76.5 -23.55Q77.0 -23.6 77.3 -24.0Q78.3 -25.200000000000003 78.75 -25.85Q79.2 -26.500000000000004 79.7 -27.1Q80.2 -27.700000000000003 81.2 -28.900000000000002Q82.2 -30.1 83.2 -31.3Q84.2 -32.5 85.2 -33.800000000000004Q85.7 -34.7 85.0 -35.400000000000006ZM29.6 -10.100000000000001Q28.9 -10.100000000000001 28.5 -9.700000000000003Q25.8 -5.800000000000001 23.35 -1.450000000000001Q20.9 2.8999999999999986 19.3 8.0Q19.0 9.2 18.65 11.1Q18.3 13.0 18.3 14.5Q18.3 16.6 18.7 18.1Q19.7 23.3 26.799999999999997 24.2Q28.6 24.5 31.2 24.5Q32.3 24.5 33.599999999999994 24.35Q34.9 24.2 36.2 24.1Q41.0 23.6 45.65 22.55Q50.3 21.5 54.599999999999994 20.7V20.9Q54.400000000000006 21.1 54.300000000000004 21.75Q54.2 22.4 54.2 22.7Q54.2 24.5 56.2 24.5H56.599999999999994Q58.60000000000001 23.7 59.10000000000001 21.4L59.3 20.4Q59.400000000000006 20.2 59.45 19.95Q59.5 19.7 59.60000000000001 19.5Q66.60000000000001 17.8 73.45 16.15Q80.3 14.5 87.0 12.399999999999999Q87.4 12.2 87.60000000000001 11.799999999999999L93.80000000000001 -1.5Q94.2 -2.3000000000000007 93.6 -2.9000000000000004Q93.0 -3.5 92.2 -3.1000000000000014Q91.2 -2.6000000000000014 90.2 -2.6000000000000014Q89.10000000000001 -2.6000000000000014 88.30000000000001 -3.400000000000002Q87.30000000000001 -7.100000000000001 85.5 -10.200000000000003Q83.7 -13.300000000000004 80.5 -14.900000000000006Q78.7 -15.800000000000004 77.0 -15.800000000000004Q75.7 -15.800000000000004 74.65 -15.450000000000003Q73.60000000000001 -15.100000000000001 72.8 -14.5Q68.2 -11.200000000000003 65.2 -5.500000000000002Q62.2 0.1999999999999993 60.0 6.0Q57.2 6.399999999999999 47.1 8.399999999999999Q44.900000000000006 8.799999999999999 42.25 9.2Q39.6 9.6 37.0 9.6Q33.6 9.6 31.200000000000003 8.7Q28.8 7.800000000000001 27.7 5.599999999999998Q27.299999999999997 4.899999999999999 27.299999999999997 3.5Q27.299999999999997 -0.40000000000000213 31.2 -8.0Q31.3 -8.200000000000003 31.25 -8.3Q31.2 -8.399999999999999 31.2 -8.600000000000001Q31.2 -10.100000000000001 29.6 -10.100000000000001ZM69.0 -1.2000000000000028Q69.9 -2.1000000000000014 70.9 -2.1000000000000014Q71.9 -2.1000000000000014 73.0 -1.3000000000000007Q74.8 0.3999999999999986 76.10000000000001 2.8999999999999986L65.0 5.099999999999998Q65.8 3.1999999999999993 66.7 1.6499999999999986Q67.60000000000001 0.09999999999999787 69.0 -1.2000000000000028Z" fill="url(#kg0)"/><path transform="translate(132 76) scale(.44)" d="M6.982421875 -0.1953125Q7.275390625 -1.220703125 7.5439453125 -2.734375Q7.8125 -4.248046875 8.0078125 -6.494140625Q8.203125 -8.740234375 8.30078125 -11.8408203125Q8.3984375 -14.94140625 8.3984375 -19.091796875V-50.87890625Q8.3984375 -55.029296875 8.30078125 -58.1298828125Q8.203125 -61.23046875 8.0078125 -63.5009765625Q7.8125 -65.771484375 7.5439453125 -67.28515625Q7.275390625 -68.798828125 6.982421875 -69.82421875V-70.01953125H18.701171875V-69.82421875Q18.408203125 -68.798828125 18.1396484375 -67.28515625Q17.87109375 -65.771484375 17.7001953125 -63.5009765625Q17.529296875 -61.23046875 17.4072265625 -58.1298828125Q17.28515625 -55.029296875 17.28515625 -50.87890625V-39.990234375L45.80078125 -63.28125Q50.5859375 -67.1875 50.5859375 -70.01953125H64.306640625V-69.82421875Q61.42578125 -69.140625 58.4716796875 -67.2119140625Q55.517578125 -65.283203125 52.197265625 -62.5L27.001953125 -41.40625L57.32421875 -8.10546875Q59.228515625 -6.15234375 60.5712890625 -4.8583984375Q61.9140625 -3.564453125 62.939453125 -2.7099609375Q63.96484375 -1.85546875 64.8193359375 -1.2939453125Q65.673828125 -0.732421875 66.6015625 -0.1953125V0.0H52.294921875Q52.099609375 -0.439453125 51.6357421875 -1.123046875Q51.171875 -1.806640625 50.5615234375 -2.5390625Q49.951171875 -3.271484375 49.2431640625 -4.052734375Q48.53515625 -4.833984375 47.900390625 -5.517578125L17.28515625 -39.111328125V-19.091796875Q17.28515625 -14.94140625 17.4072265625 -11.8408203125Q17.529296875 -8.740234375 17.7001953125 -6.494140625Q17.87109375 -4.248046875 18.1396484375 -2.734375Q18.408203125 -1.220703125 18.701171875 -0.1953125V0.0H6.982421875ZM128.80859375 -33.49609375Q126.85546875 -33.544921875 123.92578125 -33.5693359375Q120.99609375 -33.59375 117.5537109375 -33.642578125Q114.111328125 -33.69140625 110.3759765625 -33.7158203125Q106.640625 -33.740234375 103.076171875 -33.7646484375Q99.51171875 -33.7890625 96.2890625 -33.740234375Q93.06640625 -33.69140625 90.673828125 -33.59375V-19.091796875Q90.673828125 -14.94140625 90.7958984375 -11.8408203125Q90.91796875 -8.740234375 91.0888671875 -6.494140625Q91.259765625 -4.248046875 91.5283203125 -2.734375Q91.796875 -1.220703125 92.08984375 -0.1953125V0.0H80.37109375V-0.1953125Q80.6640625 -1.220703125 80.9326171875 -2.734375Q81.201171875 -4.248046875 81.396484375 -6.494140625Q81.591796875 -8.740234375 81.689453125 -11.8408203125Q81.787109375 -14.94140625 81.787109375 -19.091796875V-50.87890625Q81.787109375 -55.029296875 81.689453125 -58.1298828125Q81.591796875 -61.23046875 81.396484375 -63.5009765625Q81.201171875 -65.771484375 80.9326171875 -67.28515625Q80.6640625 -68.798828125 80.37109375 -69.82421875V-70.01953125H92.08984375V-69.82421875Q91.796875 -68.798828125 91.5283203125 -67.28515625Q91.259765625 -65.771484375 91.0888671875 -63.5009765625Q90.91796875 -61.23046875 90.7958984375 -58.1298828125Q90.673828125 -55.029296875 90.673828125 -50.87890625V-38.37890625Q93.212890625 -38.28125 96.435546875 -38.2568359375Q99.658203125 -38.232421875 103.173828125 -38.2568359375Q106.689453125 -38.28125 110.3271484375 -38.330078125Q113.96484375 -38.37890625 117.3583984375 -38.4521484375Q120.751953125 -38.525390625 123.7060546875 -38.623046875Q126.66015625 -38.720703125 128.80859375 -38.818359375V-50.87890625Q128.80859375 -55.029296875 128.6865234375 -58.1298828125Q128.564453125 -61.23046875 128.3935546875 -63.5009765625Q128.22265625 -65.771484375 127.9541015625 -67.28515625Q127.685546875 -68.798828125 127.392578125 -69.82421875V-70.01953125H139.111328125V-69.82421875Q138.818359375 -68.798828125 138.5498046875 -67.28515625Q138.28125 -65.771484375 138.0859375 -63.5009765625Q137.890625 -61.23046875 137.79296875 -58.1298828125Q137.6953125 -55.029296875 137.6953125 -50.87890625V-19.091796875Q137.6953125 -14.94140625 137.79296875 -11.8408203125Q137.890625 -8.740234375 138.0859375 -6.494140625Q138.28125 -4.248046875 138.5498046875 -2.734375Q138.818359375 -1.220703125 139.111328125 -0.1953125V0.0H127.392578125V-0.1953125Q127.685546875 -1.220703125 127.9541015625 -2.734375Q128.22265625 -4.248046875 128.3935546875 -6.494140625Q128.564453125 -8.740234375 128.6865234375 -11.8408203125Q128.80859375 -14.94140625 128.80859375 -19.091796875ZM210.302734375 0.0V-0.1953125Q210.400390625 -0.439453125 210.44921875 -0.927734375Q210.498046875 -1.416015625 210.498046875 -1.806640625Q210.498046875 -3.3203125 210.0830078125 -5.1513671875Q209.66796875 -6.982421875 208.49609375 -9.716796875L202.587890625 -22.998046875Q199.853515625 -23.095703125 195.3125 -23.095703125Q190.771484375 -23.095703125 185.498046875 -23.095703125Q181.640625 -23.095703125 178.0517578125 -23.095703125Q174.462890625 -23.095703125 171.58203125 -22.998046875L165.966796875 -10.107421875Q165.234375 -8.30078125 164.404296875 -6.15234375Q163.57421875 -4.00390625 163.57421875 -1.806640625Q163.57421875 -1.171875 163.671875 -0.7568359375Q163.76953125 -0.341796875 163.8671875 -0.1953125V0.0H153.90625V-0.1953125Q154.78515625 -1.123046875 156.103515625 -3.4912109375Q157.421875 -5.859375 158.984375 -9.423828125L186.962890625 -71.484375H190.869140625L217.3828125 -11.81640625Q218.310546875 -9.716796875 219.3115234375 -7.7392578125Q220.3125 -5.76171875 221.19140625 -4.19921875Q222.0703125 -2.63671875 222.75390625 -1.5625Q223.4375 -0.48828125 223.681640625 -0.1953125V0.0ZM178.662109375 -27.294921875Q181.494140625 -27.294921875 184.47265625 -27.3193359375Q187.451171875 -27.34375 190.3076171875 -27.3681640625Q193.1640625 -27.392578125 195.80078125 -27.4169921875Q198.4375 -27.44140625 200.5859375 -27.490234375L186.865234375 -58.49609375L173.388671875 -27.294921875ZM251.904296875 -65.72265625Q246.142578125 -65.72265625 241.50390625 -65.2099609375Q236.865234375 -64.697265625 233.49609375 -64.111328125Q229.58984375 -63.37890625 226.513671875 -62.5L227.9296875 -70.41015625Q228.515625 -70.361328125 229.6875 -70.3125Q230.859375 -70.263671875 232.2998046875 -70.21484375Q233.740234375 -70.166015625 235.3271484375 -70.1416015625Q236.9140625 -70.1171875 238.330078125 -70.0927734375Q239.74609375 -70.068359375 240.8447265625 -70.0439453125Q241.943359375 -70.01953125 242.431640625 -70.01953125H270.3125Q270.80078125 -70.01953125 271.8994140625 -70.0439453125Q272.998046875 -70.068359375 274.4140625 -70.0927734375Q275.830078125 -70.1171875 277.4169921875 -70.1416015625Q279.00390625 -70.166015625 280.4443359375 -70.21484375Q281.884765625 -70.263671875 283.056640625 -70.3125Q284.228515625 -70.361328125 284.814453125 -70.41015625L286.23046875 -62.5Q283.10546875 -63.37890625 279.19921875 -64.111328125Q275.830078125 -64.697265625 271.19140625 -65.2099609375Q266.552734375 -65.72265625 260.791015625 -65.72265625V-19.091796875Q260.791015625 -14.94140625 260.9130859375 -11.8408203125Q261.03515625 -8.740234375 261.2060546875 -6.494140625Q261.376953125 -4.248046875 261.6455078125 -2.734375Q261.9140625 -1.220703125 262.20703125 -0.1953125V0.0H250.537109375V-0.1953125Q250.830078125 -1.220703125 251.07421875 -2.734375Q251.318359375 -4.248046875 251.513671875 -6.494140625Q251.708984375 -8.740234375 251.806640625 -11.8408203125Q251.904296875 -14.94140625 251.904296875 -19.091796875ZM320.41015625 -65.72265625Q314.6484375 -65.72265625 310.009765625 -65.2099609375Q305.37109375 -64.697265625 302.001953125 -64.111328125Q298.095703125 -63.37890625 295.01953125 -62.5L296.435546875 -70.41015625Q297.021484375 -70.361328125 298.193359375 -70.3125Q299.365234375 -70.263671875 300.8056640625 -70.21484375Q302.24609375 -70.166015625 303.8330078125 -70.1416015625Q305.419921875 -70.1171875 306.8359375 -70.0927734375Q308.251953125 -70.068359375 309.3505859375 -70.0439453125Q310.44921875 -70.01953125 310.9375 -70.01953125H338.818359375Q339.306640625 -70.01953125 340.4052734375 -70.0439453125Q341.50390625 -70.068359375 342.919921875 -70.0927734375Q344.3359375 -70.1171875 345.9228515625 -70.1416015625Q347.509765625 -70.166015625 348.9501953125 -70.21484375Q350.390625 -70.263671875 351.5625 -70.3125Q352.734375 -70.361328125 353.3203125 -70.41015625L354.736328125 -62.5Q351.611328125 -63.37890625 347.705078125 -64.111328125Q344.3359375 -64.697265625 339.697265625 -65.2099609375Q335.05859375 -65.72265625 329.296875 -65.72265625V-19.091796875Q329.296875 -14.94140625 329.4189453125 -11.8408203125Q329.541015625 -8.740234375 329.7119140625 -6.494140625Q329.8828125 -4.248046875 330.1513671875 -2.734375Q330.419921875 -1.220703125 330.712890625 -0.1953125V0.0H319.04296875V-0.1953125Q319.3359375 -1.220703125 319.580078125 -2.734375Q319.82421875 -4.248046875 320.01953125 -6.494140625Q320.21484375 -8.740234375 320.3125 -11.8408203125Q320.41015625 -14.94140625 320.41015625 -19.091796875Z" fill="currentColor"/></svg></span><span class="badge" id="mode">وضع التجربة</span></div>
+  <div class="r"><a class="btn sec" id="openSite" href="index.html" target="_blank" rel="noopener">افتح الموقع</a><button class="btn sec" id="logout" hidden>خروج</button></div>
+</header>
+<div class="demo" id="demoBar">وضع التجربة: التعديلات بتتحفظ في المتصفح ده بس. لما تحط بيانات Supabase في <code>content.js</code> هتتحفظ للكل.</div>
+
+<style>
+.login{max-width:420px;margin:48px auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px;display:grid;gap:14px}
+.login label{display:grid;gap:6px;font-size:14px}.msg{font-size:14px;min-height:20px;color:var(--bad)}
+</style>
+<form class="login" id="login" hidden novalidate>
+  <h2 style="color:var(--vel)">دخول لوحة التحكم</h2>
+  <label>البريد الإلكتروني<input class="in" id="lgMail" type="email" autocomplete="username" dir="ltr"></label>
+  <p class="hint" style="margin:0">هنبعتلك لينك دخول على الإيميل ده — من غير كلمة سر.</p>
+  <div class="msg" id="lgMsg" role="alert"></div>
+  <button class="btn" type="submit" id="lgBtn">ابعتلي لينك الدخول</button>
+</form>
+
+<div id="app" hidden>
+<nav class="tabs" role="tablist">
+  <button class="tab" role="tab" data-v="content" aria-selected="true">المحتوى واللغات</button>
+  <button class="tab" role="tab" data-v="settings" aria-selected="false">الأسعار والإعدادات</button>
+  <button class="tab" role="tab" data-v="orders" aria-selected="false">الحجوزات</button>
+</nav>
+<main>
+
+<style>
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:18px}
+.tools label{display:grid;gap:4px;font-size:13px;color:var(--mute);flex:1 1 200px}
+.sec-h{font-size:18px;color:var(--vel);margin:26px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:14px;padding:10px 0;border-bottom:1px dashed #f0dfd2}
+.row.ch{background:#fff7ee;box-shadow:inset 3px 0 0 var(--vel)}
+.ref{font-size:13px;color:var(--mute)}.ref code{font-size:12px;color:var(--vel)}
+.ref .en{display:block;direction:ltr;text-align:left;margin-top:4px;opacity:.85}
+textarea.in{min-height:44px;resize:vertical;line-height:1.5}
+.undo{background:none;border:0;color:var(--mute);font-size:13px;cursor:pointer;padding:2px 0;min-height:28px}
+.save{position:fixed;inset-inline:0;bottom:0;background:var(--vel);color:var(--peach);padding:12px max(4vw,16px);display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;transform:translateY(110%);transition:transform .2s}
+.save.show{transform:none}.save .btn{background:var(--peach);color:var(--vel)}.save .btn.sec{background:transparent;color:var(--peach);border-color:rgba(254,215,184,.35)}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+@media(max-width:700px){.row{grid-template-columns:minmax(0,1fr);gap:6px}}
+</style>
+<section class="view" id="v-content" role="tabpanel">
+  <div class="tools">
+    <label>اللغة اللي بتعدّلها<select class="in" id="cLang"></select></label>
+    <label>بحث في النصوص<input class="in" id="cSearch" type="search" placeholder="مثلًا: عربون"></label>
+    <a class="btn sec" id="preview" href="index.html" target="_blank" rel="noopener">معاينة اللغة دي</a>
+  </div>
+  <p class="ref" style="margin:0">العلامات اللي بين <code>{ }</code> زي <code>{dep}</code> بتتبدّل لوحدها (العربون، العدد…) — سيبها زي ما هي جوه النص.</p>
+  <div id="cList"></div>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;max-width:760px}
+.grid label{display:grid;gap:6px;font-size:14px}.grid .full{grid-column:1/-1}
+.hint{font-size:13px;color:var(--mute)}
+.ok{color:var(--ok);font-size:14px;min-height:20px}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="view" id="v-settings" role="tabpanel" hidden>
+  <form class="grid" id="sForm" novalidate>
+    <label>العملة<input class="in" id="s_currency" maxlength="4"></label>
+    <label>قيمة العربون<input class="in" id="s_deposit" type="number" min="0" step="1" dir="ltr"></label>
+    <label>سعر الفضة 925<input class="in" id="s_silver" type="number" min="0" dir="ltr"></label>
+    <label>سعر المطلي ذهب 18<input class="in" id="s_gold" type="number" min="0" dir="ltr"></label>
+    <label>عدد القطع في الدفعة<input class="in" id="s_dropSize" type="number" min="1" dir="ltr"></label>
+    <label class="full">كود الدفعة الحالية<input class="in" id="s_dropName" dir="ltr"><span class="hint">غيّره (مثلًا drop-02) لما تفتح دفعة جديدة — العدّاد يبدأ من الصفر.</span></label>
+    <label class="full">لينك دفع العربون<input class="in" id="s_depositUrl" dir="ltr" placeholder="https://paypal.me/YOURNAME/10USD"><span class="hint">بيظهر للعميل كزرار بعد الحجز. لو فاضي، بيتقاله إنك هتبعتله اللينك على الإيميل.</span></label>
+    <label class="full">صور المنتج الحقيقية (رابط أو مسار صورة في كل سطر)<textarea class="in" id="s_photos" rows="4" dir="ltr" placeholder="photos/gold-on-neck.jpg"></textarea><span class="hint">بتظهر كصور مصغّرة تحت المعاينة. حط الصور في فولدر photos جنب الموقع واكتب مسارها هنا.</span></label>
+    <label class="full">رابط الموقع<input class="in" id="s_site" dir="ltr" placeholder="https://khatt.vercel.app"><span class="hint">بيتحط في روابط الدعوة وبطاقة المشاركة.</span></label>
+    <div class="full ok" id="sMsg" role="status"></div>
+    <div class="full"><button class="btn" type="submit">حفظ الإعدادات</button></div>
+  </form>
+</section>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.stat{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.stat b{display:block;font-size:26px;color:var(--vel);font-variant-numeric:tabular-nums}.stat span{font-size:13px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:10px 8px;border-bottom:1px solid #f0dfd2;text-align:start;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:500}
+td .nm{font-family:Amiri,serif;font-size:20px;color:var(--vel)}
+td select{min-height:40px;font-size:14px;padding:4px 8px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:13px}}
+</style>
+<section class="view" id="v-orders" role="tabpanel" hidden>
+  <div class="stats" id="oStats"></div>
+  <div class="tools">
+    <label>الحالة<select class="in" id="oFilter"><option value="">الكل</option></select></label>
+    <label>بحث<input class="in" id="oSearch" type="search" placeholder="اسم، إيميل، دولة"></label>
+    <button class="btn sec" id="oCsv" type="button">نسخ كـ CSV</button>
+    <button class="btn sec" id="oReload" type="button">تحديث</button>
+  </div>
+  <p class="hint" id="oNote"></p>
+  <div id="oTable"></div>
+</section>
+
+
+</main>
+<div class="save" id="saveBar"><span id="saveTxt"></span><div style="display:flex;gap:10px"><button class="btn sec" id="discard" type="button">تجاهل</button><button class="btn" id="saveBtn" type="button">حفظ</button></div></div>
+</div>
+
+<script src="content.js"></script>
+<script>
+{
+const K=window.KHATT,CFG=K.config,$=id=>document.getElementById(id);
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STATUS=[['new','جديد'],['deposit_paid','دفع العربون'],['approved','وافق على الرسم'],['cutting','في التصنيع'],['shipped','اتشحن'],['cancelled','ملغي']];
+const METAL_AR={silver:'فضة 925',gold:'مطلي ذهب 18'},FONT_AR={ruqaa:'رقعة',kufi:'كوفي',naskh:'نسخ',bold:'عريض'};
+let sb=null,live=!!(CFG.SUPABASE_URL&&CFG.SUPABASE_ANON_KEY);
+let saved={},draft={},S=JSON.parse(JSON.stringify(K.settings)),orders=[],wait=[];
+
+// ---------- content ----------
+const defaults=l=>Object.assign({},K.t.en,K.t[l]||{});
+function loadDemo(){try{return JSON.parse(ls.get('khatt_demo')||'null')||{}}catch(e){return{}}}
+$('cLang').innerHTML=K.langs.map(l=>`<option value="${l.c}">${esc(l.n)}</option>`).join('');
+$('cLang').value='ar';
+function curLang(){return $('cLang').value}
+function value(l,k){return draft[l]?.[k]??saved[l]?.[k]??defaults(l)[k]??''}
+function savedValue(l,k){return saved[l]?.[k]??defaults(l)[k]??''}
+function changedCount(){let n=0;for(const l in draft)for(const k in draft[l])if(draft[l][k]!==savedValue(l,k))n++;return n}
+function renderContent(){
+  const l=curLang(),rtl=!!K.langs.find(x=>x.c===l).rtl,q=$('cSearch').value.trim().toLowerCase();
+  $('preview').href=`index.html?lang=${l}`;
+  let html='';
+  for(const s of K.sections){
+    const keys=s.keys.filter(k=>!q||k.includes(q)||value(l,k).toLowerCase().includes(q)||String(K.t.en[k]).toLowerCase().includes(q));
+    if(!keys.length)continue;
+    html+=`<h3 class="sec-h">${esc(s.ar)}</h3>`+keys.map(k=>{const v=value(l,k),ch=v!==savedValue(l,k),long=v.length>70;
+      return `<div class="row${ch?' ch':''}" data-k="${k}"><div class="ref"><code>${k}</code>${l!=='en'?`<span class="en">${esc(K.t.en[k])}</span>`:''}${v!==defaults(l)[k]?`<button class="undo" type="button" data-undo="${k}">رجّع النص الأصلي</button>`:''}</div>
+      <textarea class="in" rows="${long?3:1}" dir="${rtl?'rtl':'ltr'}" lang="${l}" data-k="${k}" aria-label="${k}">${esc(v)}</textarea></div>`}).join('');
+  }
+  $('cList').innerHTML=html||'<p class="empty">مفيش نص بالكلمة دي.</p>';
+  updateBar();
+}
+function updateBar(){const n=changedCount();$('saveBar').classList.toggle('show',n>0);$('saveTxt').textContent=`${n} تعديل مش محفوظ`}
+$('cList').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;const l=curLang();(draft[l]||(draft[l]={}))[k]=e.target.value;
+  e.target.closest('.row').classList.toggle('ch',e.target.value!==savedValue(l,k));updateBar()});
+$('cList').addEventListener('click',e=>{const k=e.target.dataset.undo;if(!k)return;const l=curLang();(draft[l]||(draft[l]={}))[k]=defaults(l)[k];renderContent()});
+$('cLang').addEventListener('change',renderContent);$('cSearch').addEventListener('input',renderContent);
+$('discard').addEventListener('click',()=>{draft={};renderContent()});
+$('saveBtn').addEventListener('click',async()=>{
+  const btn=$('saveBtn');btn.disabled=true;btn.textContent='جاري الحفظ…';
+  const langs=Object.keys(draft);
+  try{
+    for(const l of langs){const full=Object.assign({},saved[l]||{});for(const k in draft[l])full[k]=draft[l][k];
+      for(const k in full)if(full[k]===defaults(l)[k])delete full[k]; // store only what differs from content.js
+      if(live){const {error}=await sb.from('site_content').upsert({lang:l,data:full,updated_at:new Date().toISOString()});if(error)throw error}
+      saved[l]=full}
+    if(!live){const d=loadDemo();d.t=saved;if(!ls.set('khatt_demo',JSON.stringify(d)))throw new Error('storage')}
+    draft={};renderContent();$('saveTxt').textContent='اتحفظ';
+  }catch(e){$('saveTxt').textContent='الحفظ فشل — راجع الاتصال أو صلاحيات Supabase وجرّب تاني'}
+  btn.disabled=false;btn.textContent='حفظ';
+});
+
+// ---------- settings ----------
+const SF=['currency','deposit','dropSize','dropName','depositUrl','site'];
+function renderSettings(){SF.forEach(k=>$('s_'+k).value=S[k]??'');['silver','gold'].forEach(m=>$('s_'+m).value=S.prices[m]);$('s_photos').value=(S.photos||[]).join('\n')}
+$('sForm').addEventListener('submit',async e=>{e.preventDefault();
+  const n={};SF.forEach(k=>{const el=$('s_'+k);n[k]=el.type==='number'?Number(el.value):el.value.trim()});
+  n.prices={};['silver','gold'].forEach(m=>n.prices[m]=Number($('s_'+m).value));n.photos=$('s_photos').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  if(!n.currency||!(n.deposit>=0)||!(n.dropSize>0)||!n.dropName){$('sMsg').style.color='var(--bad)';$('sMsg').textContent='كمّل العملة والعربون وعدد القطع وكود الدفعة.';return}
+  try{if(live){const {error}=await sb.from('site_settings').upsert({id:1,data:n,updated_at:new Date().toISOString()});if(error)throw error}
+    else{const d=loadDemo();d.settings=n;ls.set('khatt_demo',JSON.stringify(d))}
+    S=n;$('sMsg').style.color='var(--ok)';$('sMsg').textContent='اتحفظت — افتح الموقع وهتلاقي الأسعار الجديدة.'}
+  catch(err){$('sMsg').style.color='var(--bad)';$('sMsg').textContent='الحفظ فشل — راجع صلاحيات Supabase.'}
+});
+
+// ---------- orders ----------
+$('oFilter').innerHTML+=STATUS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+const SAMPLE=[
+ {id:1,created_at:'2026-12-04T10:12:00Z',name_ar:'مريم',name_en:'Mariam',font:'ruqaa',metal:'gold',price:69,chain:'45',full_name:'Mariam Hassan',phone:'+44 7700 900123',country:'GB',city:'London',address:'12 Baker Street, Flat 3',postal_code:'NW1 6XE',email:'mariam@example.com',lang:'en',ref_code:'k7p2qx9',referred_by:null,status:'deposit_paid'},
+ {id:2,created_at:'2026-12-04T18:40:00Z',name_ar:null,name_en:'Selin',font:'naskh',metal:'silver',price:49,chain:'40',full_name:'Selin Kaya',phone:'+49 151 23456789',country:'DE',city:'Berlin',address:'Torstraße 88',postal_code:'10119',email:'selin@example.com',lang:'tr',ref_code:'m3d8rt2',referred_by:'k7p2qx9',status:'new'},
+ {id:3,created_at:'2026-12-05T09:05:00Z',name_ar:'يوسف',name_en:'Youssef',font:'kufi',metal:'gold',price:69,gift:true,gift_note:'Happy birthday baba',chain:'50',full_name:'Youssef Ali',phone:'+1 416 555 0199',country:'CA',city:'Toronto',address:'200 King St W, Unit 1204',postal_code:'M5H 3T4',email:'youssef@example.com',lang:'ar',ref_code:'z9w4bn6',referred_by:null,status:'approved'}];
+async function loadOrders(){
+  if(!live){orders=SAMPLE;$('oNote').textContent='بيانات تجريبية — الحجوزات الحقيقية هتظهر هنا بعد ربط Supabase.';return renderOrders()}
+  const {data,error}=await sb.from('reservations').select('*').order('created_at',{ascending:false}).limit(1000);
+  if(error){$('oNote').textContent='مقدرتش أجيب الحجوزات — اتأكد إنك عامل دخول وإن الـ SQL اتنفذ.';return}
+  orders=data;$('oNote').textContent='';renderOrders();
+}
+function renderOrders(){
+  const f=$('oFilter').value,q=$('oSearch').value.trim().toLowerCase();
+  const rows=orders.filter(o=>(!f||o.status===f)&&(!q||[o.name_ar,o.name_en,o.email,o.country,o.full_name,o.city,o.phone].join(' ').toLowerCase().includes(q)));
+  const active=orders.filter(o=>o.status!=='cancelled'),cur=active.filter(o=>o.drop_name===S.dropName||!o.drop_name);
+  const paid=orders.filter(o=>['deposit_paid','approved','cutting','shipped'].includes(o.status)).length;
+  const value=active.reduce((a,o)=>a+(Number(o.price)||0),0);
+  $('oStats').innerHTML=[[active.length,'حجز شغال'],[paid,'دفعوا العربون'],[`${S.currency}${value}`,'قيمة الحجوزات'],[`${cur.length}/${S.dropSize}`,'الدفعة الحالية']].map(([b,s])=>`<div class="stat"><b class="num">${esc(b)}</b><span>${s}</span></div>`).join('');
+  if(!rows.length){$('oTable').innerHTML='<p class="empty">مفيش حجوزات بالفلتر ده.</p>';return}
+  const refs={};orders.forEach(o=>{if(o.referred_by)refs[o.referred_by]=(refs[o.referred_by]||0)+1});
+  $('oTable').innerHTML=`<table class="stack"><thead><tr><th>التاريخ</th><th>الاسم</th><th>الخط / المعدن</th><th>السلسلة</th><th>الشحن</th><th>الإيميل</th><th>دعوات</th><th>الحالة</th></tr></thead><tbody>`+
+   rows.map(o=>`<tr><td data-l="التاريخ" class="num">${esc(new Date(o.created_at).toLocaleDateString('ar-EG'))}</td>
+   <td data-l="الاسم"><span class="nm">${esc(o.name_ar||'—')}</span><br><span dir="ltr">${esc(o.name_en||'')}</span></td>
+   <td data-l="الخط / المعدن">${esc(FONT_AR[o.font]||o.font)} · ${esc(METAL_AR[o.metal]||o.metal)}<br><span class="num">${esc(S.currency)}${esc(o.price??'')}</span></td>
+   <td data-l="السلسلة" class="num">${esc(o.chain)} سم${o.gift?`<br><span style="color:var(--vel)">هدية</span>${o.gift_note?`<br><small dir="auto">${esc(o.gift_note)}</small>`:''}`:''}</td><td data-l="الشحن"><b>${esc(o.full_name||'')}</b><br>${esc(o.address||'')}<br>${esc(o.city||'')}${o.postal_code?' '+esc(o.postal_code):''} — ${esc(o.country)}<br><span dir="ltr">${esc(o.phone||'')}</span></td>
+   <td data-l="الإيميل" dir="ltr" style="text-align:start;word-break:break-all">${esc(o.email)}</td>
+   <td data-l="دعوات" class="num">${refs[o.ref_code]||0}</td>
+   <td data-l="الحالة"><select class="in" data-id="${esc(o.id)}" aria-label="الحالة">${STATUS.map(([v,t])=>`<option value="${v}"${o.status===v?' selected':''}>${t}</option>`).join('')}</select></td></tr>`).join('')+'</tbody></table>';
+}
+$('oTable').addEventListener('change',async e=>{const id=e.target.dataset.id;if(!id)return;const o=orders.find(x=>String(x.id)===id),prev=o.status;o.status=e.target.value;
+  if(live){const {error}=await sb.from('reservations').update({status:o.status}).eq('id',o.id);if(error){o.status=prev;$('oNote').textContent='تغيير الحالة فشل — جرّب تاني.'}}
+  renderOrders()});
+$('oFilter').addEventListener('change',renderOrders);$('oSearch').addEventListener('input',renderOrders);$('oReload').addEventListener('click',loadOrders);
+$('oCsv').addEventListener('click',async()=>{const cols=['created_at','name_ar','name_en','font','metal','price','chain','gift','gift_note','full_name','phone','country','city','address','postal_code','email','lang','ref_code','referred_by','status'];
+  const csv=[cols.join(',')].concat(orders.map(o=>cols.map(c=>`"${String(o[c]??'').replace(/"/g,'""')}"`).join(','))).join('\n');
+  try{await navigator.clipboard.writeText(csv);$('oNote').textContent='اتنسخ — الصقه في Google Sheets.'}catch(e){$('oNote').textContent='النسخ اتمنع في المتصفح ده.'}});
+
+// ---------- tabs ----------
+document.querySelector('.tabs').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;
+  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.v===v));
+  document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
+  if(v==='orders')loadOrders();if(v==='settings')renderSettings()});
+
+// ---------- boot ----------
+async function start(){
+  $('app').hidden=false;$('login').hidden=true;
+  if(live){$('logout').hidden=false;
+    const [c,s]=await Promise.all([sb.from('site_content').select('lang,data'),sb.from('site_settings').select('data').eq('id',1).maybeSingle()]);
+    saved={};(c.data||[]).forEach(r=>saved[r.lang]=r.data||{});
+    if(s.data&&s.data.data)S=Object.assign(S,s.data.data,{prices:Object.assign({},S.prices,s.data.data.prices||{})});
+  }else{const d=loadDemo();saved=d.t||{};if(d.settings)S=Object.assign(S,d.settings)}
+  renderContent();
+}
+async function boot(){
+  if(!live){$('mode').textContent='وضع التجربة';return start()}
+  $('demoBar').hidden=true;$('mode').textContent='متصل';
+  await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+  sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY);
+  sb.auth.onAuthStateChange((ev,session)=>{if(session&&$('app').hidden)start()});
+  const {data}=await sb.auth.getSession();
+  if(data.session)start();else $('login').hidden=false;
+}
+$('login').addEventListener('submit',async e=>{e.preventDefault();$('lgMsg').textContent='';
+  const mail=$('lgMail').value.trim();if(!/^\S+@\S+\.\S+$/.test(mail)){$('lgMsg').textContent='اكتب إيميلك.';return}
+  $('lgBtn').disabled=true;
+  const {error}=await sb.auth.signInWithOtp({email:mail,options:{shouldCreateUser:false,emailRedirectTo:location.origin+location.pathname}});
+  $('lgBtn').disabled=false;
+  if(error){$('lgMsg').style.color='var(--bad)';$('lgMsg').textContent='الإيميل ده مش مسجّل كأدمن، أو اتبعت لينك من شوية — استنى دقيقة وجرّب.';return}
+  $('lgMsg').style.color='var(--ok)';$('lgMsg').textContent='بعتنا اللينك — افتح الإيميل من نفس الجهاز واضغط عليه.'});
+$('logout').addEventListener('click',async()=>{await sb.auth.signOut();location.reload()});
+boot().catch(()=>{$('demoBar').hidden=false;$('demoBar').textContent='مقدرتش أتصل بـ Supabase — راجع الرابط والمفتاح في content.js.'});
+}
+</script>
+</body>
+</html>
