@@ -57,3 +57,45 @@ grant all on reservations, site_content, site_settings to authenticated;
 
 -- live "new order" alerts in the dashboard
 alter publication supabase_realtime add table reservations;
+
+-- ===== order lifecycle (payments, drawing approval, shipping) =====
+alter table reservations
+  add column if not exists paid numeric not null default 0,
+  add column if not exists payments jsonb not null default '[]',
+  add column if not exists drawing_url text,
+  add column if not exists approval_token text,
+  add column if not exists customer_note text,
+  add column if not exists carrier text,
+  add column if not exists tracking text,
+  add column if not exists history jsonb not null default '[]';
+
+-- the customer's approval page reads and answers only with the secret link
+create or replace function get_approval(ref text, tok text) returns json
+language sql security definer set search_path = public as $$
+  select json_build_object('name_ar',name_ar,'name_en',name_en,'font',font,'metal',metal,'chain',chain,
+    'drawing_url',drawing_url,'status',status,'lang',lang)
+  from reservations where ref_code = ref and approval_token = tok and approval_token is not null;
+$$;
+create or replace function answer_approval(ref text, tok text, ok boolean, note text) returns text
+language sql security definer set search_path = public as $$
+  update reservations set
+    status = case when ok then 'approved' else 'changes_requested' end,
+    customer_note = case when ok then customer_note else left(note, 500) end,
+    history = history || jsonb_build_array(jsonb_build_object('at', now(),
+      'e', case when ok then 'العميل وافق على الرسم' else 'العميل طلب تعديل: ' || left(note, 200) end))
+  where ref_code = ref and approval_token = tok and approval_token is not null
+    and status in ('drawing_sent', 'changes_requested')
+  returning status;
+$$;
+grant execute on function get_approval(text, text), answer_approval(text, text, boolean, text) to anon, authenticated;
+
+-- drawings shown to customers (public images, only admins upload)
+insert into storage.buckets (id, name, public) values ('drawings', 'drawings', true) on conflict (id) do nothing;
+create policy "admins upload drawings" on storage.objects for insert to authenticated with check (bucket_id = 'drawings');
+create policy "admins update drawings" on storage.objects for update to authenticated using (bucket_id = 'drawings');
+
+-- visitors can only create a fresh, unpaid order
+drop policy if exists "visitors reserve" on reservations;
+create policy "visitors reserve" on reservations for insert to anon
+  with check (status = 'new' and paid = 0 and payments = '[]'::jsonb and history = '[]'::jsonb
+              and drawing_url is null and approval_token is null and carrier is null and tracking is null);
