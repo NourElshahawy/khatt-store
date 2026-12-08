@@ -63,7 +63,9 @@ window.KHATT={
   "dropSize": 100,
   "depositUrl": "",
   "site": "https://khatt-store-sigma.vercel.app",
-  "photos": [],
+  "photos": [
+   "photos/silver-nour.jpg"
+  ],
   "shipping": {
    "EG": 4,
    "GULF": 12,
