@@ -33,7 +33,7 @@ def url(c):
 
 def t(c, k):
     v = T.get(c, {}).get(k) or T['en'].get(k) or ''
-    v = v.replace('{dep}', f'{CUR}{DEP}').replace('{n}', str(S.get('dropSize', 100)))
+    v = v.replace('{dep}', f'{CUR}{DEP}').replace('{price}', f'{CUR}{PRICE}').replace('{n}', str(S.get('dropSize', 100)))
     return None if re.search(r'\{\w+\}', v) else v
 
 
@@ -79,6 +79,7 @@ TEXT_EL = re.compile(r'(<(\w+)\b[^>]*\sdata-t="(\w+)"[^>]*>)([^<]*)(</\2>)')
 
 def page(src, c):
     out = TEXT_EL.sub(lambda m: m.group(1) + (html.escape(t(c, m.group(3)) or '', quote=False)) + m.group(5), src)
+    out = re.sub(r'<strong id="pr">[^<]*</strong>', f'<strong id="pr">{CUR}{PRICE}</strong>', out, count=1)
     out = re.sub(r'<html lang="[^"]*" dir="[^"]*">', f'<html lang="{c}" dir="{"rtl" if c in RTL else "ltr"}">', out, count=1)
     return re.sub(r'<!--seo-->.*?<!--/seo-->', lambda _: seo_head(c), out, count=1, flags=re.S)
 

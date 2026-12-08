@@ -204,7 +204,8 @@ window.KHATT={
  ],
  "t": {
   "en": {
-   "h1": "Your name in Arabic, cut in metal, made only for you",
+   "h1": "Arabic name necklace in 925 sterling silver, cut by hand just for you",
+   "spec": "{price} + shipping · 925 sterling silver · 4 Arabic fonts · 40, 45 or 50 cm chain",
    "lead": "Type a name and watch it become a pendant. Reserve it for a {dep} deposit — each piece is handmade in Cairo after you order and shipped worldwide.",
    "try": "Try:",
    "tag": "Live preview — the real piece is cut by hand from this drawing",
@@ -292,7 +293,8 @@ window.KHATT={
    "a6": "Depending on your country, the courier may ask you for import duties or taxes when the parcel arrives. They aren't included in our price."
   },
   "ar": {
-   "h1": "اسمك بالعربي، مقطوع من المعدن، مصنوع لك وحدك",
+   "h1": "سلسلة فضة 925 باسمك بالعربي، مقطوعة يدويًا لك وحدك",
+   "spec": "{price} + الشحن · فضة 925 · 4 خطوط عربية · سلسلة 40 أو 45 أو 50 سم",
    "lead": "اكتب اسمًا وشاهده يتحوّل إلى قلادة. احجزها بعربون {dep} — نصنع كل قطعة يدويًا في القاهرة بعد طلبك ونشحنها لأي مكان في العالم.",
    "try": "جرّب:",
    "tag": "معاينة مباشرة — القطعة الحقيقية تُقطع يدويًا من هذا الرسم",
@@ -380,7 +382,8 @@ window.KHATT={
    "a6": "حسب دولتك، قد تطلب منك شركة الشحن رسوم استيراد أو ضرائب عند وصول الطرد، وهي غير مشمولة في سعرنا."
   },
   "fr": {
-   "h1": "Votre prénom en arabe, découpé dans le métal, fait rien que pour vous",
+   "h1": "Collier prénom en arabe en argent 925, découpé à la main rien que pour vous",
+   "spec": "{price} + livraison · argent 925 · 4 styles d'écriture arabe · chaîne de 40, 45 ou 50 cm",
    "lead": "Tapez un prénom et regardez-le devenir un pendentif. Réservez-le avec un acompte de {dep} — chaque pièce est faite à la main au Caire après votre commande et expédiée partout dans le monde.",
    "try": "Essayez :",
    "tag": "Aperçu en direct — la vraie pièce est découpée à la main d'après ce dessin",
@@ -468,7 +471,8 @@ window.KHATT={
    "a6": "Selon votre pays, le transporteur peut vous demander des droits ou taxes d'importation à l'arrivée du colis. Ils ne sont pas inclus dans notre prix."
   },
   "es": {
-   "h1": "Tu nombre en árabe, cortado en metal, hecho solo para ti",
+   "h1": "Collar con tu nombre en árabe en plata 925, cortado a mano solo para ti",
+   "spec": "{price} + envío · plata de ley 925 · 4 caligrafías árabes · cadena de 40, 45 o 50 cm",
    "lead": "Escribe un nombre y míralo convertirse en un colgante. Resérvalo con un depósito de {dep}: cada pieza se hace a mano en El Cairo después de tu pedido y se envía a todo el mundo.",
    "try": "Prueba:",
    "tag": "Vista previa en vivo — la pieza real se corta a mano a partir de este dibujo",
@@ -556,7 +560,8 @@ window.KHATT={
    "a6": "Según tu país, la empresa de mensajería puede pedirte aranceles o impuestos de importación al llegar el paquete. No están incluidos en nuestro precio."
   },
   "de": {
-   "h1": "Dein Name auf Arabisch, aus Metall gesägt, nur für dich gemacht",
+   "h1": "Arabische Namenskette aus 925er Sterlingsilber, von Hand nur für dich gesägt",
+   "spec": "{price} + Versand · 925er Sterlingsilber · 4 arabische Schriften · Kette 40, 45 oder 50 cm",
    "lead": "Tippe einen Namen ein und sieh zu, wie er zum Anhänger wird. Reserviere ihn mit {dep} Anzahlung — jedes Stück wird nach deiner Bestellung in Kairo von Hand gefertigt und weltweit verschickt.",
    "try": "Probier:",
    "tag": "Live-Vorschau — das echte Stück wird nach dieser Zeichnung von Hand gesägt",
@@ -644,7 +649,8 @@ window.KHATT={
    "a6": "Je nach Land kann der Paketdienst bei der Zustellung Einfuhrabgaben oder Steuern verlangen. Sie sind nicht in unserem Preis enthalten."
   },
   "tr": {
-   "h1": "Adın Arapça, metalden kesilmiş, sadece senin için yapılmış",
+   "h1": "925 ayar gümüş Arapça isim kolye, sadece senin için elde kesildi",
+   "spec": "{price} + kargo · 925 ayar gümüş · 4 Arapça yazı stili · 40, 45 veya 50 cm zincir",
    "lead": "Bir isim yaz, kolyeye dönüşmesini izle. {dep} kaporayla ayırt — her parça siparişinden sonra Kahire'de elde yapılır ve dünyanın her yerine gönderilir.",
    "try": "Dene:",
    "tag": "Canlı önizleme — gerçek parça bu çizimden elde kesilir",
@@ -732,7 +738,8 @@ window.KHATT={
    "a6": "Ülkene göre kargo firması paket gelince gümrük vergisi veya ithalat vergisi isteyebilir. Bunlar fiyatımıza dahil değildir."
   },
   "id": {
-   "h1": "Namamu dalam huruf Arab, dipotong dari logam, dibuat khusus untukmu",
+   "h1": "Kalung nama Arab dari perak 925, dipotong tangan khusus untukmu",
+   "spec": "{price} + ongkir · perak 925 · 4 gaya huruf Arab · rantai 40, 45 atau 50 cm",
    "lead": "Ketik sebuah nama dan lihat ia menjadi liontin. Pesan dengan uang muka {dep} — setiap perhiasan dibuat tangan di Kairo setelah kamu memesan dan dikirim ke seluruh dunia.",
    "try": "Coba:",
    "tag": "Pratinjau langsung — perhiasan aslinya dipotong tangan dari gambar ini",
@@ -820,7 +827,8 @@ window.KHATT={
    "a6": "Tergantung negaramu, kurir bisa meminta bea masuk atau pajak impor saat paket tiba. Biaya itu tidak termasuk dalam harga kami."
   },
   "ms": {
-   "h1": "Nama anda dalam tulisan Arab, dipotong daripada logam, dibuat khas untuk anda",
+   "h1": "Rantai nama Arab perak 925, dipotong dengan tangan khas untuk anda",
+   "spec": "{price} + penghantaran · perak 925 · 4 gaya tulisan Arab · rantai 40, 45 atau 50 cm",
    "lead": "Taip sebuah nama dan lihat ia menjadi loket. Tempah dengan deposit {dep} — setiap barangan dibuat dengan tangan di Kaherah selepas anda memesan dan dihantar ke seluruh dunia.",
    "try": "Cuba:",
    "tag": "Pratonton langsung — barangan sebenar dipotong dengan tangan daripada lukisan ini",
@@ -908,7 +916,8 @@ window.KHATT={
    "a6": "Bergantung pada negara anda, kurier mungkin meminta duti import atau cukai semasa bungkusan tiba. Ia tidak termasuk dalam harga kami."
   },
   "ur": {
-   "h1": "آپ کا نام عربی میں، دھات سے کٹا ہوا، صرف آپ کے لیے بنایا گیا",
+   "h1": "925 چاندی کا عربی نام والا لاکٹ، ہاتھ سے صرف آپ کے لیے کاٹا گیا",
+   "spec": "{price} + شپنگ · 925 چاندی · 4 عربی خط · 40، 45 یا 50 سینٹی میٹر زنجیر",
    "lead": "کوئی نام لکھیں اور اسے لاکٹ بنتے دیکھیں۔ {dep} ایڈوانس دے کر بک کریں — ہر لاکٹ آپ کے آرڈر کے بعد قاہرہ میں ہاتھ سے بنایا جاتا ہے اور دنیا بھر میں بھیجا جاتا ہے۔",
    "try": "آزمائیں:",
    "tag": "لائیو جھلک — اصل لاکٹ اسی ڈیزائن سے ہاتھ سے کاٹا جاتا ہے",
@@ -996,7 +1005,8 @@ window.KHATT={
    "a6": "آپ کے ملک کے مطابق کورئیر پارسل پہنچنے پر امپورٹ ڈیوٹی یا ٹیکس مانگ سکتا ہے۔ یہ ہماری قیمت میں شامل نہیں۔"
   },
   "nl": {
-   "h1": "Jouw naam in het Arabisch, uit metaal gezaagd, alleen voor jou gemaakt",
+   "h1": "Arabische naamketting van 925 sterling zilver, met de hand voor jou gezaagd",
+   "spec": "{price} + verzending · 925 sterling zilver · 4 Arabische lettertypen · ketting van 40, 45 of 50 cm",
    "lead": "Typ een naam en zie hem een hanger worden. Reserveer met {dep} aanbetaling — elk stuk wordt na je bestelling met de hand gemaakt in Caïro en wereldwijd verzonden.",
    "try": "Probeer:",
    "tag": "Live voorbeeld — het echte stuk wordt met de hand gezaagd naar deze tekening",
