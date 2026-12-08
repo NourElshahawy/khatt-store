@@ -147,3 +147,16 @@ create policy "visitors reserve" on reservations for insert to anon
   with check (status = 'new' and paid = 0 and payments = '[]'::jsonb and history = '[]'::jsonb
               and drawing_url is null and approval_token is null and carrier is null and tracking is null
               and length(view_token) >= 24);
+
+-- ===== silver-only switch: refuse orders for a metal that is switched off in the dashboard =====
+create or replace function set_order_prices() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare s jsonb := '{"prices":{"silver":49,"gold":69},"metals":["silver"],"shipping":{"EG":4,"GULF":12,"EU":15,"AM":18,"ROW":20}}'::jsonb
+                   || coalesce((select data from site_settings where id = 1), '{}'::jsonb);
+begin
+  if new.metal not in ('silver','gold') then raise exception 'unknown metal'; end if;
+  if not ((s->'metals') ? new.metal) then raise exception 'metal not available'; end if;
+  new.price    := (s->'prices'->>new.metal)::numeric;
+  new.shipping := coalesce((s->'shipping'->>ship_zone(new.country))::numeric, (s->'shipping'->>'ROW')::numeric, 0);
+  return new;
+end $$;

@@ -38,6 +38,7 @@
         if ((r.paid && r.paid != 0) || r.approval_token || r.tracking) return { error: { message: 'new row violates row-level security policy' } };
         if (!r.view_token || String(r.view_token).length < 16) return { error: { message: 'new row violates row-level security policy' } };
         const s = settings();
+        if (!(s.metals || ['silver']).includes(r.metal)) return { error: { message: 'metal not available' } };
         r.price = Number(s.prices[r.metal]); r.shipping = Number((s.shipping || {})[zoneOf(r.country)] ?? 0);
         Object.assign(r, { id: db.nextId++, created_at: new Date().toISOString(), status: 'new', paid: 0, payments: [], history: [] });
         tbl.push(r); persist(); window.__lastInsert = r; return { data: null, error: null };

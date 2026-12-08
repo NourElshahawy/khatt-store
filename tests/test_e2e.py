@@ -115,7 +115,6 @@ def test_shipping_is_added_by_country(page_factory, country, zone_price):
     pg = page_factory()
     pg.goto(f"{BASE}/index.html?lang=en")
     pg.wait_for_timeout(300)
-    pg.click("[data-m=silver]")
     # the visitor's own country (en-US here) is picked in advance, so shipping shows straight away
     expect(pg.locator("#shipLine")).to_contain_text("United States: $18")
     pg.select_option("#fc", "")
@@ -130,14 +129,13 @@ def test_order_is_saved_with_server_prices_and_tracking_link(page_factory):
     pg = page_factory()
     pg.goto(f"{BASE}/index.html?lang=en")
     pg.wait_for_timeout(300)
-    pg.click("[data-m=gold]")
     fill_order(pg, country="PA", fcity="Panama City", faddr="Calle 50")
     pg.click("#fsub")
     expect(pg.locator("#done")).to_be_visible()
     rows = db_rows(pg)
     assert len(rows) == 1
     r = rows[0]
-    assert (r["price"], r["shipping"], r["country"], r["metal"]) == (69, 18, "PA", "gold")
+    assert (r["price"], r["shipping"], r["country"], r["metal"]) == (49, 18, "PA", "silver")
     assert len(r["view_token"]) >= 24
     link = pg.get_attribute("#trackBtn", "href")
     assert f"/track?o={r['ref_code']}&t={r['view_token']}" in link
@@ -329,3 +327,38 @@ def test_shipping_zones_match_the_database_function():
         m = re.search(rf"when cc in \(([^)]*)\) then '{zone}'", sql)
         assert m, f"zone {zone} missing in ship_zone()"
         assert sorted(re.findall(r"'([A-Z]{2})'", m.group(1))) == sorted(codes), zone
+
+
+def test_silver_only_hides_the_metal_step_and_renumbers(page_factory):
+    pg = page_factory()
+    pg.goto(f"{BASE}/index.html?lang=en")
+    pg.wait_for_timeout(300)
+    expect(pg.locator("#metals")).to_be_hidden()
+    nums = pg.eval_on_selector_all("#f fieldset:not([hidden]) legend b", "els=>els.map(e=>e.textContent)")
+    assert nums == ["1", "2", "3", "4"]
+
+
+def test_gold_order_is_refused_when_gold_is_switched_off(page_factory):
+    pg = page_factory()
+    pg.goto(f"{BASE}/index.html?lang=en")
+    pg.wait_for_timeout(300)
+    res = pg.evaluate("""async()=>{const r=await window.supabase.createClient('x','y').from('reservations').insert({metal:'gold',country:'SE',view_token:'v'.repeat(32),status:'new'});return r.error&&r.error.message}""")
+    assert res == "metal not available"
+
+
+def test_half_is_asked_now_and_paypal_link_carries_the_amount(page_factory):
+    pg = page_factory(seed(settings={"depositUrl": "https://paypal.me/khatt"}))
+    pg.goto(f"{BASE}/index.html?lang=en")
+    pg.wait_for_timeout(300)
+    fill_order(pg, country="SE", fcity="Stockholm", faddr="Drottninggatan 1")
+    expect(pg.locator("#barSub")).to_contain_text("$32")  # (49 + 15) / 2
+    pg.click("#fsub")
+    expect(pg.locator("#done")).to_be_visible()
+    assert pg.get_attribute("#payBtn", "href") == "https://paypal.me/khatt/32USD"
+    expect(pg.locator("#payBtn")).to_contain_text("$32")
+
+
+def test_dashboard_suggests_half_then_the_rest(page_factory):
+    pg = page_factory(seed([make_order()], session=True))
+    open_sheet(pg)
+    assert pg.input_value("#pAmt") == "32"

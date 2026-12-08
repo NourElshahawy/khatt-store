@@ -51,7 +51,10 @@ window.KHATT={
  ],
  "settings": {
   "currency": "$",
-  "deposit": 10,
+  "depositPct": 50,
+ "metals": [
+  "silver"
+ ],
   "prices": {
    "silver": 49,
    "gold": 69
@@ -60,9 +63,7 @@ window.KHATT={
   "dropSize": 100,
   "depositUrl": "",
   "site": "https://khatt-store-sigma.vercel.app",
-  "photos": [
-   "photos/gold-nour.jpg"
-  ],
+  "photos": [],
   "shipping": {
    "EG": 4,
    "GULF": 12,
