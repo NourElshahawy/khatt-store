@@ -1,0 +1,28 @@
+# Khatt (خط)
+
+> Arabic name necklaces. Type a name, see it as a pendant, order it. Each piece is cut by hand in 925 sterling silver in Cairo after the order and shipped worldwide.
+
+- Price: $49 for the pendant and chain (40, 45 or 50 cm), plus shipping by region.
+- Payment: half when ordering ($25 on a $49 piece), the rest when the piece is ready, before shipping.
+- Fonts: Ruqaa, Kufi, Naskh, Bold. Names can also be entered in Latin letters.
+- The customer approves a drawing of the pendant before it is cut, and can track the order online.
+
+## Pages
+- [Store and order form](https://khatt-store-sigma.vercel.app/)
+- [العربية](https://khatt-store-sigma.vercel.app/ar)
+- [Français](https://khatt-store-sigma.vercel.app/fr)
+- [Español](https://khatt-store-sigma.vercel.app/es)
+- [Deutsch](https://khatt-store-sigma.vercel.app/de)
+- [Türkçe](https://khatt-store-sigma.vercel.app/tr)
+- [Bahasa Indonesia](https://khatt-store-sigma.vercel.app/id)
+- [Bahasa Melayu](https://khatt-store-sigma.vercel.app/ms)
+- [اردو](https://khatt-store-sigma.vercel.app/ur)
+- [Nederlands](https://khatt-store-sigma.vercel.app/nl)
+
+## FAQ
+- Why do I have to wait? Every pendant is cut after you order, in small drops. That keeps prices low and means no piece sits unsold.
+- Can I get two names, or a word that isn't a name? Yes — any word up to 12 Arabic letters. For two names joined together, write to us after reserving.
+- Will it tarnish? Silver can darken over time and polishes back with a cloth.
+- What if the spelling is wrong? Nothing is cut until you approve a drawing of your exact name by email.
+- How do the friend rewards work? After you reserve you get your own link. Each friend who reserves through it moves you up a rank, and the reward is applied when you pay the balance.
+- Will I pay customs? Depending on your country, the courier may ask you for import duties or taxes when the parcel arrives. They aren't included in our price.

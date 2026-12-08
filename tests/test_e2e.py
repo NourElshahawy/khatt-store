@@ -362,3 +362,28 @@ def test_dashboard_suggests_half_then_the_rest(page_factory):
     pg = page_factory(seed([make_order()], session=True))
     open_sheet(pg)
     assert pg.input_value("#pAmt") == "32"
+
+
+def test_prerendered_pages_are_fresh_and_readable_without_js():
+    import re, json, subprocess, pathlib
+    root = pathlib.Path(__file__).parent.parent
+    before = {p.name: p.read_text() for p in root.glob('*.html')}
+    subprocess.run(['python3', 'build.py'], cwd=root, check=True, capture_output=True)
+    after = {p.name: p.read_text() for p in root.glob('*.html')}
+    assert before == after, "run python3 build.py after editing index.html or content.js"
+    for f in ['index.html', 'ar.html', 'fr.html']:
+        s = after[f]
+        h1 = re.search(r'<h1[^>]*>([^<]+)</h1>', s).group(1)
+        assert len(h1) > 10
+        ld = json.loads(re.search(r'application/ld\+json">(.*?)</script>', s).group(1))
+        assert {x['@type'] for x in ld} == {'Organization', 'Product', 'FAQPage'}
+        assert s.count('hreflang=') == 11 and 'rel="canonical"' in s
+        assert 'Supabase is connected' not in re.sub(r'<span[^>]*hidden>.*?</span>', '', s)
+
+
+def test_language_path_opens_that_language(page_factory):
+    pg = page_factory()
+    pg.goto(f"{BASE}/ar.html")
+    pg.wait_for_timeout(300)
+    assert pg.evaluate("document.documentElement.lang") == "ar"
+    assert pg.evaluate("document.documentElement.dir") == "rtl"
