@@ -100,3 +100,50 @@ create policy "visitors reserve" on reservations for insert to anon
   with check (status = 'new' and paid = 0 and payments = '[]'::jsonb and history = '[]'::jsonb
               and drawing_url is null and approval_token is null and carrier is null and tracking is null);
 create policy "admins read drawings" on storage.objects for select to authenticated using (bucket_id = 'drawings');
+
+-- ===== international shipping, server-side prices, customer tracking =====
+alter table reservations
+  add column if not exists shipping numeric not null default 0,
+  add column if not exists view_token text;
+
+-- which shipping zone a country belongs to (keep in step with "zones" in content.js)
+create or replace function ship_zone(cc text) returns text language sql immutable as $$
+  select case
+    when cc in ('EG') then 'EG'
+    when cc in ('AE', 'SA', 'KW', 'QA', 'BH', 'OM') then 'GULF'
+    when cc in ('AT', 'BE', 'BG', 'CH', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GB', 'GR', 'HR', 'HU', 'IE', 'IS', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'NO', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK') then 'EU'
+    when cc in ('US', 'CA', 'MX', 'PA', 'CR', 'GT', 'HN', 'SV', 'NI', 'DO', 'JM', 'TT', 'BS', 'CO', 'VE', 'EC', 'PE', 'BR', 'BO', 'PY', 'UY', 'AR', 'CL') then 'AM'
+    else 'ROW' end;
+$$;
+
+-- the price and shipping always come from the dashboard settings, never from the browser
+create or replace function set_order_prices() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare s jsonb := '{"prices":{"silver":49,"gold":69},"shipping":{"EG":4,"GULF":12,"EU":15,"AM":18,"ROW":20}}'::jsonb
+                   || coalesce((select data from site_settings where id = 1), '{}'::jsonb);
+begin
+  if new.metal not in ('silver','gold') then raise exception 'unknown metal'; end if;
+  new.price    := (s->'prices'->>new.metal)::numeric;
+  new.shipping := coalesce((s->'shipping'->>ship_zone(new.country))::numeric, (s->'shipping'->>'ROW')::numeric, 0);
+  return new;
+end $$;
+drop trigger if exists set_order_prices on reservations;
+create trigger set_order_prices before insert on reservations for each row execute function set_order_prices();
+
+-- the customer's tracking page (secret link from the order confirmation)
+create or replace function get_order(ref text, tok text) returns json
+language sql security definer set search_path = public as $$
+  select json_build_object('ref_code',ref_code,'created_at',created_at,'status',status,'name_ar',name_ar,'name_en',name_en,
+    'font',font,'metal',metal,'chain',chain,'country',country,'price',price,'shipping',shipping,'paid',paid,
+    'carrier',carrier,'tracking',tracking,'drawing_url',drawing_url,'lang',lang,
+    'approval_token', case when status in ('drawing_sent','changes_requested') then approval_token end)
+  from reservations where ref_code = ref and view_token = tok and view_token is not null;
+$$;
+grant execute on function get_order(text, text) to anon, authenticated;
+
+-- visitors: fresh unpaid order with its own tracking secret
+drop policy if exists "visitors reserve" on reservations;
+create policy "visitors reserve" on reservations for insert to anon
+  with check (status = 'new' and paid = 0 and payments = '[]'::jsonb and history = '[]'::jsonb
+              and drawing_url is null and approval_token is null and carrier is null and tracking is null
+              and length(view_token) >= 24);

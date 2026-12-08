@@ -62,7 +62,14 @@ window.KHATT={
   "site": "https://khatt-store-sigma.vercel.app",
   "photos": [
    "photos/gold-nour.jpg"
-  ]
+  ],
+  "shipping": {
+   "EG": 4,
+   "GULF": 12,
+   "EU": 15,
+   "AM": 18,
+   "ROW": 20
+  }
  },
  "sections": [
   {
@@ -122,7 +129,9 @@ window.KHATT={
     "e4",
     "e5",
     "e6",
-    "e7"
+    "e7",
+    "shipLine",
+    "shipPick"
    ]
   },
   {
@@ -131,7 +140,8 @@ window.KHATT={
     "okH",
     "okT",
     "payNote",
-    "pay"
+    "pay",
+    "trackBtn"
    ]
   },
   {
@@ -172,7 +182,9 @@ window.KHATT={
     "q4",
     "a4",
     "q5",
-    "a5"
+    "a5",
+    "q6",
+    "a6"
    ]
   },
   {
@@ -269,7 +281,12 @@ window.KHATT={
    "fZip": "Postal code (if your country uses one)",
    "e5": "Add your full name for the shipping label.",
    "e6": "Add a phone number with country code — the courier needs it.",
-   "e7": "Add your city and street address so the piece reaches you."
+   "e7": "Add your city and street address so the piece reaches you.",
+   "shipLine": "Shipping to {country}: {ship}",
+   "shipPick": "Shipping is added when you pick your country",
+   "trackBtn": "Track my order",
+   "q6": "Will I pay customs?",
+   "a6": "Depending on your country, the courier may ask you for import duties or taxes when the parcel arrives. They aren't included in our price."
   },
   "ar": {
    "h1": "اسمك بالعربي، مقطوع من المعدن، مصنوع لك وحدك",
@@ -352,7 +369,12 @@ window.KHATT={
    "fZip": "الرمز البريدي (إن وُجد)",
    "e5": "اكتب اسمك الكامل لملصق الشحن.",
    "e6": "اكتب رقم هاتف مع مفتاح الدولة — شركة الشحن تحتاجه.",
-   "e7": "اكتب المدينة والعنوان لتصلك القطعة."
+   "e7": "اكتب المدينة والعنوان لتصلك القطعة.",
+   "shipLine": "الشحن إلى {country}: {ship}",
+   "shipPick": "تُضاف تكلفة الشحن عند اختيار دولتك",
+   "trackBtn": "تابع طلبي",
+   "q6": "هل سأدفع جمارك؟",
+   "a6": "حسب دولتك، قد تطلب منك شركة الشحن رسوم استيراد أو ضرائب عند وصول الطرد، وهي غير مشمولة في سعرنا."
   },
   "fr": {
    "h1": "Votre prénom en arabe, découpé dans le métal, fait rien que pour vous",
@@ -435,7 +457,12 @@ window.KHATT={
    "fZip": "Code postal (si votre pays en utilise)",
    "e5": "Indiquez votre nom complet pour l'étiquette d'expédition.",
    "e6": "Indiquez un numéro avec l'indicatif du pays — le livreur en a besoin.",
-   "e7": "Indiquez votre ville et votre adresse pour que la pièce vous parvienne."
+   "e7": "Indiquez votre ville et votre adresse pour que la pièce vous parvienne.",
+   "shipLine": "Livraison vers {country} : {ship}",
+   "shipPick": "Les frais de livraison s'ajoutent quand vous choisissez votre pays",
+   "trackBtn": "Suivre ma commande",
+   "q6": "Vais-je payer la douane ?",
+   "a6": "Selon votre pays, le transporteur peut vous demander des droits ou taxes d'importation à l'arrivée du colis. Ils ne sont pas inclus dans notre prix."
   },
   "es": {
    "h1": "Tu nombre en árabe, cortado en metal, hecho solo para ti",
@@ -518,7 +545,12 @@ window.KHATT={
    "fZip": "Código postal (si tu país lo usa)",
    "e5": "Escribe tu nombre completo para la etiqueta de envío.",
    "e6": "Escribe un teléfono con el prefijo del país: el mensajero lo necesita.",
-   "e7": "Escribe tu ciudad y dirección para que la pieza te llegue."
+   "e7": "Escribe tu ciudad y dirección para que la pieza te llegue.",
+   "shipLine": "Envío a {country}: {ship}",
+   "shipPick": "El envío se suma al elegir tu país",
+   "trackBtn": "Seguir mi pedido",
+   "q6": "¿Pagaré aduana?",
+   "a6": "Según tu país, la empresa de mensajería puede pedirte aranceles o impuestos de importación al llegar el paquete. No están incluidos en nuestro precio."
   },
   "de": {
    "h1": "Dein Name auf Arabisch, aus Metall gesägt, nur für dich gemacht",
@@ -601,7 +633,12 @@ window.KHATT={
    "fZip": "Postleitzahl (falls in deinem Land üblich)",
    "e5": "Gib deinen vollständigen Namen für das Versandetikett an.",
    "e6": "Gib eine Telefonnummer mit Ländervorwahl an — der Paketdienst braucht sie.",
-   "e7": "Gib Stadt und Adresse an, damit das Stück bei dir ankommt."
+   "e7": "Gib Stadt und Adresse an, damit das Stück bei dir ankommt.",
+   "shipLine": "Versand nach {country}: {ship}",
+   "shipPick": "Die Versandkosten kommen dazu, sobald du dein Land wählst",
+   "trackBtn": "Bestellung verfolgen",
+   "q6": "Muss ich Zoll zahlen?",
+   "a6": "Je nach Land kann der Paketdienst bei der Zustellung Einfuhrabgaben oder Steuern verlangen. Sie sind nicht in unserem Preis enthalten."
   },
   "tr": {
    "h1": "Adın Arapça, metalden kesilmiş, sadece senin için yapılmış",
@@ -684,7 +721,12 @@ window.KHATT={
    "fZip": "Posta kodu (ülkende kullanılıyorsa)",
    "e5": "Kargo etiketi için adını soyadını yaz.",
    "e6": "Ülke koduyla bir telefon numarası yaz — kargo firması buna ihtiyaç duyuyor.",
-   "e7": "Parçanın sana ulaşması için şehrini ve adresini yaz."
+   "e7": "Parçanın sana ulaşması için şehrini ve adresini yaz.",
+   "shipLine": "{country} için kargo: {ship}",
+   "shipPick": "Kargo ücreti ülkeni seçince eklenir",
+   "trackBtn": "Siparişimi takip et",
+   "q6": "Gümrük öder miyim?",
+   "a6": "Ülkene göre kargo firması paket gelince gümrük vergisi veya ithalat vergisi isteyebilir. Bunlar fiyatımıza dahil değildir."
   },
   "id": {
    "h1": "Namamu dalam huruf Arab, dipotong dari logam, dibuat khusus untukmu",
@@ -767,7 +809,12 @@ window.KHATT={
    "fZip": "Kode pos (jika negaramu memakainya)",
    "e5": "Tulis nama lengkapmu untuk label pengiriman.",
    "e6": "Tulis nomor telepon dengan kode negara — kurir membutuhkannya.",
-   "e7": "Tulis kota dan alamatmu agar perhiasan sampai kepadamu."
+   "e7": "Tulis kota dan alamatmu agar perhiasan sampai kepadamu.",
+   "shipLine": "Ongkir ke {country}: {ship}",
+   "shipPick": "Ongkir ditambahkan saat kamu memilih negara",
+   "trackBtn": "Lacak pesananku",
+   "q6": "Apakah saya bayar bea cukai?",
+   "a6": "Tergantung negaramu, kurir bisa meminta bea masuk atau pajak impor saat paket tiba. Biaya itu tidak termasuk dalam harga kami."
   },
   "ms": {
    "h1": "Nama anda dalam tulisan Arab, dipotong daripada logam, dibuat khas untuk anda",
@@ -850,7 +897,12 @@ window.KHATT={
    "fZip": "Poskod (jika negara anda menggunakannya)",
    "e5": "Tulis nama penuh anda untuk label penghantaran.",
    "e6": "Tulis nombor telefon dengan kod negara — kurier memerlukannya.",
-   "e7": "Tulis bandar dan alamat anda supaya barangan sampai kepada anda."
+   "e7": "Tulis bandar dan alamat anda supaya barangan sampai kepada anda.",
+   "shipLine": "Penghantaran ke {country}: {ship}",
+   "shipPick": "Kos penghantaran ditambah apabila anda memilih negara",
+   "trackBtn": "Jejak pesanan saya",
+   "q6": "Adakah saya perlu bayar kastam?",
+   "a6": "Bergantung pada negara anda, kurier mungkin meminta duti import atau cukai semasa bungkusan tiba. Ia tidak termasuk dalam harga kami."
   },
   "ur": {
    "h1": "آپ کا نام عربی میں، دھات سے کٹا ہوا، صرف آپ کے لیے بنایا گیا",
@@ -933,7 +985,12 @@ window.KHATT={
    "fZip": "پوسٹل کوڈ (اگر آپ کے ملک میں ہو)",
    "e5": "شپنگ لیبل کے لیے اپنا پورا نام لکھیں۔",
    "e6": "ملک کے کوڈ کے ساتھ فون نمبر لکھیں — کورئیر کو اس کی ضرورت ہے۔",
-   "e7": "اپنا شہر اور پتہ لکھیں تاکہ لاکٹ آپ تک پہنچے۔"
+   "e7": "اپنا شہر اور پتہ لکھیں تاکہ لاکٹ آپ تک پہنچے۔",
+   "shipLine": "{country} تک شپنگ: {ship}",
+   "shipPick": "ملک چننے پر شپنگ کی قیمت شامل ہو جاتی ہے",
+   "trackBtn": "اپنا آرڈر ٹریک کریں",
+   "q6": "کیا مجھے کسٹم ادا کرنا ہوگا؟",
+   "a6": "آپ کے ملک کے مطابق کورئیر پارسل پہنچنے پر امپورٹ ڈیوٹی یا ٹیکس مانگ سکتا ہے۔ یہ ہماری قیمت میں شامل نہیں۔"
   },
   "nl": {
    "h1": "Jouw naam in het Arabisch, uit metaal gezaagd, alleen voor jou gemaakt",
@@ -1016,7 +1073,83 @@ window.KHATT={
    "fZip": "Postcode (als je land die gebruikt)",
    "e5": "Vul je volledige naam in voor het verzendlabel.",
    "e6": "Vul een telefoonnummer met landcode in — de bezorger heeft het nodig.",
-   "e7": "Vul je plaats en adres in zodat het stuk bij je aankomt."
+   "e7": "Vul je plaats en adres in zodat het stuk bij je aankomt.",
+   "shipLine": "Verzending naar {country}: {ship}",
+   "shipPick": "Verzendkosten komen erbij zodra je je land kiest",
+   "trackBtn": "Bestelling volgen",
+   "q6": "Betaal ik invoerrechten?",
+   "a6": "Afhankelijk van je land kan de bezorger bij aankomst invoerrechten of btw vragen. Die zitten niet in onze prijs."
   }
+ },
+ "zones": {
+  "EG": [
+   "EG"
+  ],
+  "GULF": [
+   "AE",
+   "SA",
+   "KW",
+   "QA",
+   "BH",
+   "OM"
+  ],
+  "EU": [
+   "AT",
+   "BE",
+   "BG",
+   "CH",
+   "CY",
+   "CZ",
+   "DE",
+   "DK",
+   "EE",
+   "ES",
+   "FI",
+   "FR",
+   "GB",
+   "GR",
+   "HR",
+   "HU",
+   "IE",
+   "IS",
+   "IT",
+   "LT",
+   "LU",
+   "LV",
+   "MT",
+   "NL",
+   "NO",
+   "PL",
+   "PT",
+   "RO",
+   "SE",
+   "SI",
+   "SK"
+  ],
+  "AM": [
+   "US",
+   "CA",
+   "MX",
+   "PA",
+   "CR",
+   "GT",
+   "HN",
+   "SV",
+   "NI",
+   "DO",
+   "JM",
+   "TT",
+   "BS",
+   "CO",
+   "VE",
+   "EC",
+   "PE",
+   "BR",
+   "BO",
+   "PY",
+   "UY",
+   "AR",
+   "CL"
+  ]
  }
 };

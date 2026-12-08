@@ -122,6 +122,14 @@ textarea.in{min-height:44px;resize:vertical;line-height:1.5}
     <label>سعر الفضة 925<input class="in" id="s_silver" type="number" min="0" dir="ltr"></label>
     <label>سعر المطلي ذهب 18<input class="in" id="s_gold" type="number" min="0" dir="ltr"></label>
     <label>عدد القطع في الدفعة<input class="in" id="s_dropSize" type="number" min="1" dir="ltr"></label>
+    <fieldset class="full" style="border:1px solid var(--line);border-radius:14px;padding:14px;margin:0"><legend style="padding:0 6px;color:var(--vel)">سعر الشحن حسب المنطقة</legend>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+        <label>مصر<input class="in" id="z_EG" type="number" min="0" dir="ltr"></label>
+        <label>الخليج<input class="in" id="z_GULF" type="number" min="0" dir="ltr"></label>
+        <label>أوروبا (منها السويد)<input class="in" id="z_EU" type="number" min="0" dir="ltr"></label>
+        <label>الأمريكتين (منها بنما)<input class="in" id="z_AM" type="number" min="0" dir="ltr"></label>
+        <label>باقي العالم<input class="in" id="z_ROW" type="number" min="0" dir="ltr"></label>
+      </div><span class="hint">ده اللي العميل بيدفعه زيادة على سعر القطعة. حطه حسب أسعار شركة الشحن اللي هتتعامل معاها.</span></fieldset>
     <label class="full">كود الدفعة الحالية<input class="in" id="s_dropName" dir="ltr"><span class="hint">غيّره (مثلًا drop-02) لما تفتح دفعة جديدة — العدّاد يبدأ من الصفر.</span></label>
     <label class="full">لينك دفع العربون<input class="in" id="s_depositUrl" dir="ltr" placeholder="https://paypal.me/YOURNAME/10USD"><span class="hint">بيظهر للعميل كزرار بعد الحجز. لو فاضي، بيتقاله إنك هتبعتله اللينك على الإيميل.</span></label>
     <label class="full">صور المنتج الحقيقية (رابط أو مسار صورة في كل سطر)<textarea class="in" id="s_photos" rows="4" dir="ltr" placeholder="photos/gold-on-neck.jpg"></textarea><span class="hint">بتظهر كصور مصغّرة تحت المعاينة. حط الصور في فولدر photos جنب الموقع واكتب مسارها هنا.</span></label>
@@ -250,11 +258,12 @@ $('saveBtn').addEventListener('click',async()=>{
 });
 
 // ---------- settings ----------
+const ZK=['EG','GULF','EU','AM','ROW'];
 const SF=['currency','deposit','dropSize','dropName','depositUrl','site'];
-function renderSettings(){SF.forEach(k=>$('s_'+k).value=S[k]??'');['silver','gold'].forEach(m=>$('s_'+m).value=S.prices[m]);$('s_photos').value=(S.photos||[]).join('\n')}
+function renderSettings(){SF.forEach(k=>$('s_'+k).value=S[k]??'');['silver','gold'].forEach(m=>$('s_'+m).value=S.prices[m]);ZK.forEach(z=>$('z_'+z).value=(S.shipping||{})[z]??'');$('s_photos').value=(S.photos||[]).join('\n')}
 $('sForm').addEventListener('submit',async e=>{e.preventDefault();
   const n={};SF.forEach(k=>{const el=$('s_'+k);n[k]=el.type==='number'?Number(el.value):el.value.trim()});
-  n.prices={};['silver','gold'].forEach(m=>n.prices[m]=Number($('s_'+m).value));n.photos=$('s_photos').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  n.prices={};['silver','gold'].forEach(m=>n.prices[m]=Number($('s_'+m).value));n.shipping={};ZK.forEach(z=>n.shipping[z]=Number($('z_'+z).value)||0);n.photos=$('s_photos').value.split('\n').map(x=>x.trim()).filter(Boolean);
   if(!n.currency||!(n.deposit>=0)||!(n.dropSize>0)||!n.dropName){$('sMsg').style.color='var(--bad)';$('sMsg').textContent='كمّل العملة والعربون وعدد القطع وكود الدفعة.';return}
   try{if(live){const {error}=await sb.from('site_settings').upsert({id:1,data:n,updated_at:new Date().toISOString()});if(error)throw error}
     else{const d=loadDemo();d.settings=n;ls.set('khatt_demo',JSON.stringify(d))}
@@ -275,7 +284,9 @@ let fSt='',cur=null;
 const money=v=>`${S.currency}${Math.round((Number(v)||0)*100)/100}`;
 const fdate=t=>new Date(t).toLocaleDateString('ar-EG',{day:'numeric',month:'short'});
 const ftime=t=>new Date(t).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
-const left=o=>Math.max(0,(Number(o.price)||0)-(Number(o.paid)||0));
+const total=o=>(Number(o.price)||0)+(Number(o.shipping)||0);
+const left=o=>Math.max(0,Math.round((total(o)-(Number(o.paid)||0))*100)/100);
+const trackLink=o=>o.view_token?`${siteUrl()}/track?o=${o.ref_code}&t=${o.view_token}`:'';
 function toast(m){const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),/فشل|اتمنع|اكتب/.test(m)?7000:3200)}
 async function loadOrders(){
   if(!live){orders=SAMPLE;$('oNote').textContent='بيانات تجريبية — الحجوزات الحقيقية هتظهر هنا بعد ربط Supabase.';return renderOrders()}
@@ -292,17 +303,17 @@ function renderOrders(){
   $('pipe').innerHTML=`<button type="button" data-s="" aria-pressed="${!fSt}">الكل<b>${orders.length}</b></button>`+Object.keys(ST).filter(k=>cnt(k)||k===fSt).map(k=>`<button type="button" data-s="${k}" aria-pressed="${fSt===k}">${ST[k].split(' — ')[0]}<b>${cnt(k)}</b></button>`).join('');
   const rows=orders.filter(o=>(!fSt||o.status===fSt)&&(!q||[o.name_ar,o.name_en,o.email,cn(o.country),o.full_name,o.city,o.phone,'#'+o.id].join(' ').toLowerCase().includes(q)));
   if(!rows.length){$('oTable').innerHTML='<p class="empty">مفيش طلبات هنا.</p>';return}
-  $('oTable').innerHTML=rows.map(o=>{const p=Math.min(100,Math.round((Number(o.paid)||0)/(Number(o.price)||1)*100));
+  $('oTable').innerHTML=rows.map(o=>{const p=Math.min(100,Math.round((Number(o.paid)||0)/(total(o)||1)*100));
     return `<button type="button" class="oc" data-id="${esc(o.id)}"><div class="ot"><span>#${esc(o.id)} · ${esc(fdate(o.created_at))}</span><span class="chip s-${esc(o.status)}">${esc(ST[o.status]||o.status)}</span></div>
     <div class="nm">${esc(o.name_ar||o.name_en||'—')}</div>
     <div class="who">${esc(o.full_name||'')} · ${esc(cn(o.country))}<small>${esc(METAL_AR[o.metal]||o.metal)} · ${esc(FONT_AR[o.font]||o.font)} · ${esc(o.chain)} سم${o.gift?' · هدية':''}</small></div>
-    <div class="money"><div class="mr"><span>اتدفع <b>${esc(money(o.paid))}</b> من ${esc(money(o.price))}</span><span>باقي <b>${esc(money(left(o)))}</b></span></div><div class="pbar"><i style="width:${p}%"></i></div></div>
+    <div class="money"><div class="mr"><span>اتدفع <b>${esc(money(o.paid))}</b> من ${esc(money(total(o)))}</span><span>باقي <b>${esc(money(left(o)))}</b></span></div><div class="pbar"><i style="width:${p}%"></i></div></div>
     ${NEXT[o.status]?`<div class="next">${esc(NEXT[o.status])}</div>`:''}</button>`}).join('');
 }
 $('pipe').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){fSt=b.dataset.s;renderOrders()}});
 $('oTable').addEventListener('click',e=>{const b=e.target.closest('.oc');if(b)openOrder(b.dataset.id)});
 $('oSearch').addEventListener('input',renderOrders);$('oReload').addEventListener('click',loadOrders);
-$('oCsv').addEventListener('click',async()=>{const cols=['id','created_at','status','name_ar','name_en','font','metal','price','paid','chain','gift','gift_note','full_name','phone','country','city','address','postal_code','email','lang','carrier','tracking','ref_code','referred_by'];
+$('oCsv').addEventListener('click',async()=>{const cols=['id','created_at','status','name_ar','name_en','font','metal','price','shipping','paid','chain','gift','gift_note','full_name','phone','country','city','address','postal_code','email','lang','carrier','tracking','ref_code','referred_by'];
   const csv=[cols.join(',')].concat(orders.map(o=>cols.map(c=>`"${String(o[c]??'').replace(/"/g,'""')}"`).join(','))).join('\n');
   try{await navigator.clipboard.writeText(csv);toast('اتنسخ — الصقه في Google Sheets.')}catch(e){toast('النسخ اتمنع في المتصفح ده.')}});
 
@@ -318,13 +329,13 @@ async function save(patch,event){
 const first=o=>(o.full_name||'').trim().split(/\s+/)[0]||'';
 const siteUrl=()=>(S.site||location.origin).replace(/\/$/,'');
 function mailTpl(kind,o){
-  const ar=o.lang==='ar'||o.lang==='ur',nm=o.name_ar||o.name_en||'',v={first:first(o),name:nm,link:`${siteUrl()}/approve?o=${o.ref_code}&t=${o.approval_token}`,carrier:o.carrier||'',tracking:o.tracking||'',dep:money(S.deposit),pay:S.depositUrl||'',left:money(left(o))};
+  const ar=o.lang==='ar'||o.lang==='ur',nm=o.name_ar||o.name_en||'',v={first:first(o),name:nm,link:`${siteUrl()}/approve?o=${o.ref_code}&t=${o.approval_token}`,track:trackLink(o),total:money(total(o)),carrier:o.carrier||'',tracking:o.tracking||'',dep:money(S.deposit),pay:S.depositUrl||'',left:money(left(o))};
   const T={
    pay:ar?['ادفع العربون لتثبيت طلبك — خط','مرحبًا {first}،\n\nشكرًا لطلبك «{name}». لتثبيت مكانك في الدفعة ادفع العربون {dep} من هنا:\n{pay}\n\nفريق خط']:['Pay the deposit to lock your order — Khatt','Hi {first},\n\nThank you for ordering “{name}”. To lock your place in the drop, please pay the {dep} deposit here:\n{pay}\n\nKhatt'],
    drawing:ar?['رسم اسمك جاهز — خط','مرحبًا {first}،\n\nرسم «{name}» جاهز. راجعه ووافق عليه أو اطلب تعديلًا من هنا:\n{link}\n\nلن نبدأ القطع إلا بعد موافقتك.\n\nفريق خط']:['Your drawing is ready — Khatt','Hi {first},\n\nThe drawing of “{name}” is ready. Please check it, then approve it or ask for a change here:\n{link}\n\nWe only start cutting after you approve.\n\nKhatt'],
    balance:ar?['قطعتك جاهزة — باقي المبلغ','مرحبًا {first}،\n\nقطعتك «{name}» جاهزة للشحن. الباقي {left}، ادفعه من هنا ونشحنها فورًا:\n{pay}\n\nفريق خط']:['Your piece is ready — balance due','Hi {first},\n\nYour piece “{name}” is ready to ship. The balance is {left}; pay it here and we ship right away:\n{pay}\n\nKhatt'],
-   ship:ar?['قطعتك في الطريق — خط','مرحبًا {first}،\n\nتم شحن «{name}» مع {carrier}.\nرقم التتبع: {tracking}\n\nنتمنى أن تعجبك.\n\nفريق خط']:['Your piece is on its way — Khatt','Hi {first},\n\n“{name}” has shipped with {carrier}.\nTracking number: {tracking}\n\nWe hope you love it.\n\nKhatt']}[kind];
-  const f=s=>s.replace(/\{(\w+)\}/g,(m,k)=>v[k]??m);return{to:o.email,su:f(T[0]),body:f(T[1])};
+   ship:ar?['قطعتك في الطريق — خط','مرحبًا {first}،\n\nتم شحن «{name}» مع {carrier}.\nرقم التتبع: {tracking}\nتتبّع الشحنة: https://t.17track.net/ar#nums={tracking}\n\nحسب دولتك قد تطلب شركة الشحن رسوم جمارك عند الاستلام.\n\nنتمنى أن تعجبك.\n\nفريق خط']:['Your piece is on its way — Khatt','Hi {first},\n\n“{name}” has shipped with {carrier}.\nTracking number: {tracking}\nTrack the parcel: https://t.17track.net/en#nums={tracking}\n\nDepending on your country, the courier may ask for import duties on delivery.\n\nWe hope you love it.\n\nKhatt']}[kind];
+  const f=s=>s.replace(/\{(\w+)\}/g,(m,k)=>v[k]??m);const tl=v.track?(ar?'\n\nتابع طلبك في أي وقت:\n':'\n\nFollow your order any time:\n')+v.track:'';return{to:o.email,su:f(T[0]),body:f(T[1])+tl};
 }
 function gmail(kind,o){const m=mailTpl(kind,o);window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(m.to)}&su=${encodeURIComponent(m.su)}&body=${encodeURIComponent(m.body)}`,'_blank','noopener')}
 function renderSheet(){
@@ -336,7 +347,7 @@ function renderSheet(){
   const sugg=Number(o.paid)>0?left(o):Math.min(Number(S.deposit)||0,left(o));
   $('odB').innerHTML=`
   <div class="box"><h3>الفلوس <span class="chip ${left(o)?'s-new':'s-deposit_paid'}">${left(o)?'باقي '+esc(money(left(o))):'اتدفع بالكامل'}</span></h3>
-    <dl class="kv"><dt>السعر</dt><dd>${esc(money(o.price))} — ${esc(METAL_AR[o.metal]||o.metal)}</dd><dt>اتدفع</dt><dd><b>${esc(money(o.paid))}</b></dd><dt>الباقي</dt><dd>${esc(money(left(o)))}</dd></dl>
+    <dl class="kv"><dt>القطعة</dt><dd>${esc(money(o.price))} — ${esc(METAL_AR[o.metal]||o.metal)}</dd><dt>الشحن</dt><dd>${esc(money(o.shipping))} — ${esc(cn(o.country))}</dd><dt>الإجمالي</dt><dd><b>${esc(money(total(o)))}</b></dd><dt>اتدفع</dt><dd><b>${esc(money(o.paid))}</b></dd><dt>الباقي</dt><dd>${esc(money(left(o)))}</dd></dl>
     ${pays?`<ul class="pays">${pays}</ul>`:'<p class="hint" style="margin:0">لسه مفيش ولا دفعة. لما يوصلك إشعار من PayPal أو InstaPay سجّل المبلغ هنا.</p>'}
     ${!canc&&left(o)>0?`<div class="act"><div class="r2"><input class="in" id="pAmt" type="number" min="0" step="0.01" dir="ltr" value="${sugg}" aria-label="المبلغ"><select class="in" id="pMet" aria-label="طريقة الدفع">${METHODS.map(m=>`<option>${m}</option>`).join('')}</select></div><input class="in" id="pRef" placeholder="رقم العملية (اختياري)" dir="ltr"><div class="r2"><button class="btn" type="button" data-a="pay">سجّل الدفعة</button>${S.depositUrl?`<button class="btn sec" type="button" data-a="mailpay">ابعت لينك الدفع للعميل</button>`:''}</div></div>`:''}
   </div>
@@ -345,8 +356,8 @@ function renderSheet(){
     ${st(1,'العربون',Number(o.paid)>0?`اتدفع ${esc(money(o.paid))}.`:'سجّل أول دفعة فوق وهتعدّي الخطوة دي لوحدها.','')}
     ${st(2,'رسم الاسم وموافقة العميل',s>2?'العميل وافق على الرسم.':o.status==='changes_requested'?`العميل طلب تعديل: «${esc(o.customer_note||'')}»`:o.status==='drawing_sent'?'الرسم اتبعت — مستنيين العميل يوافق من اللينك.':'ارفع صورة رسم الاسم وابعتهاله يوافق عليها.',
       `${o.drawing_url?`<img class="drw" src="${esc(o.drawing_url)}" alt="رسم الاسم">`:''}<label class="hint">صورة الرسم<input class="in" type="file" id="dFile" accept="image/*"></label><div class="r2">${o.drawing_url?`<button class="btn" type="button" data-a="senddrawing">${o.status==='drawing_sent'?'ابعت الإيميل تاني':'ابعت الرسم للعميل'}</button><button class="btn sec" type="button" data-a="copylink">انسخ لينك الموافقة</button>`:''}</div>`)}
-    ${st(3,'التصنيع',s>3?'اتقطع واتلمّع.':'العميل وافق — ابدأ قطع الاسم.',`<button class="btn" type="button" data-a="cut">بدأ التصنيع</button>`)}
-    ${st(4,'الشحن',o.tracking?`${esc(o.carrier)} — ${esc(o.tracking)}`:'لما القطعة تخلص سجّل شركة الشحن ورقم التتبع.',`${left(o)>0&&S.depositUrl?`<button class="btn sec" type="button" data-a="mailbal">اطلب باقي المبلغ (${esc(money(left(o)))})</button>`:''}<div class="r2"><input class="in" id="shC" placeholder="شركة الشحن (DHL, Aramex…)" value="${esc(o.carrier||'')}"><input class="in" id="shT" placeholder="رقم التتبع" dir="ltr" value="${esc(o.tracking||'')}"></div><button class="btn" type="button" data-a="ship">اتشحن — ابعت رقم التتبع للعميل</button>`)}
+    ${st(3,'التصنيع',o.status==='cutting'?'في التصنيع دلوقتي — لما يخلص اشحنه.':s>3?'اتقطع واتلمّع.':'العميل وافق — ابدأ قطع الاسم.',`<button class="btn" type="button" data-a="cut">بدأ التصنيع</button>`)}
+    ${st(4,'الشحن',o.tracking?`${esc(o.carrier)} — <a href="https://t.17track.net/en#nums=${encodeURIComponent(o.tracking)}" target="_blank" rel="noopener" dir="ltr">${esc(o.tracking)}</a>`:'لما القطعة تخلص سجّل شركة الشحن ورقم التتبع.',`${left(o)>0&&S.depositUrl?`<button class="btn sec" type="button" data-a="mailbal">اطلب باقي المبلغ (${esc(money(left(o)))})</button>`:''}<div class="r2"><input class="in" id="shC" placeholder="شركة الشحن (DHL, Aramex…)" value="${esc(o.carrier||'')}"><input class="in" id="shT" placeholder="رقم التتبع" dir="ltr" value="${esc(o.tracking||'')}"></div>${left(o)>0?`<p class="hint" style="margin:0;color:var(--bad)">العميل لسه عليه ${esc(money(left(o)))} — متشحنش قبل ما يدفع.</p><label class="hint" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="shOver">اشحن من غير ما يكمّل الدفع (على مسؤوليتي)</label>`:''}<button class="btn" type="button" data-a="ship">اتشحن — ابعت رقم التتبع للعميل</button>`)}
     ${st(5,'التسليم',o.status==='delivered'?'القطعة وصلت للعميل.':'سجّلها لما العميل يستلم.',`<button class="btn ok" type="button" data-a="deliver">اتسلم للعميل</button>`)}
   </ol></div>
   <div class="box"><h3>العميل</h3><dl class="kv">
@@ -357,7 +368,7 @@ function renderSheet(){
     <dt>القطعة</dt><dd><span style="font-family:Amiri,serif;font-size:20px">${esc(o.name_ar||'—')}</span>${o.name_en?` (${esc(o.name_en)})`:''} · ${esc(FONT_AR[o.font]||o.font)} · ${esc(o.chain)} سم</dd>
     ${o.gift?`<dt>هدية</dt><dd>${esc(o.gift_note||'من غير رسالة')}</dd>`:''}
     <dt>لغة العميل</dt><dd>${esc((K.langs.find(l=>l.c===o.lang)||{}).n||o.lang||'')}</dd>
-  </dl><button class="btn sec" type="button" data-a="copyaddr">انسخ عنوان الشحن</button></div>
+  </dl><div class="act"><div class="r2"><button class="btn sec" type="button" data-a="copyaddr">انسخ عنوان الشحن</button>${o.view_token?`<button class="btn sec" type="button" data-a="copytrack">انسخ لينك متابعة الطلب</button>`:''}</div></div></div>
   ${(o.history||[]).length?`<div class="box"><h3>اللي حصل</h3><ul class="hist">${[...o.history].reverse().map(h=>`<li><span>${esc(h.e)}</span><time>${esc(ftime(h.at))}</time></li>`).join('')}</ul></div>`:''}
   ${canc?`<button class="btn sec" type="button" data-a="restore">رجّع الطلب</button>`:o.status!=='delivered'?`<button class="btn bad" type="button" data-a="cancel">إلغاء الطلب</button>`:''}`;
 }
@@ -387,8 +398,10 @@ $('odB').addEventListener('click',async e=>{
     gmail('drawing',o);if(o.status!=='drawing_sent')await save({status:'drawing_sent'},'الرسم اتبعت للعميل')}
   if(a==='cut')await save({status:'cutting'},'بدأ التصنيع');
   if(a==='ship'){const c=$('shC').value.trim(),t=$('shT').value.trim();if(!c||!t)return toast('اكتب شركة الشحن ورقم التتبع.');
+    if(left(o)>0&&!($('shOver')&&$('shOver').checked))return toast(`مينفعش تشحن — العميل لسه عليه ${money(left(o))}. سجّل الدفعة الأول.`);
     if(await save({status:'shipped',carrier:c,tracking:t},`اتشحن مع ${c} — ${t}`))gmail('ship',cur)}
   if(a==='deliver')await save({status:'delivered'},'اتسلم للعميل');
+  if(a==='copytrack'){try{await navigator.clipboard.writeText(trackLink(o));toast('اتنسخ لينك المتابعة')}catch(err){toast('النسخ اتمنع')}}
   if(a==='copyaddr'){try{await navigator.clipboard.writeText([o.full_name,o.address,`${o.city||''} ${o.postal_code||''}`.trim(),cn(o.country),o.phone].filter(Boolean).join('\n'));toast('اتنسخ العنوان')}catch(err){toast('النسخ اتمنع')}}
   if(a==='cancel'){if(e.target.dataset.sure!=='1'){e.target.dataset.sure='1';e.target.textContent='متأكد؟ دوس تاني للإلغاء';return}await save({status:'cancelled'},'الطلب اتلغى')}
   if(a==='restore'){const back=Number(o.paid)>0?'deposit_paid':'new';await save({status:back},'الطلب رجع')}
@@ -444,7 +457,7 @@ async function start(){
   if(live){$('logout').hidden=false;
     const [c,s]=await Promise.all([sb.from('site_content').select('lang,data'),sb.from('site_settings').select('data').eq('id',1).maybeSingle()]);
     saved={};(c.data||[]).forEach(r=>saved[r.lang]=r.data||{});
-    if(s.data&&s.data.data)S=Object.assign(S,s.data.data,{prices:Object.assign({},S.prices,s.data.data.prices||{})});
+    if(s.data&&s.data.data)S=Object.assign(S,s.data.data,{prices:Object.assign({},S.prices,s.data.data.prices||{}),shipping:Object.assign({},S.shipping,s.data.data.shipping||{})});
   }else{const d=loadDemo();saved=d.t||{};if(d.settings)S=Object.assign(S,d.settings)}
   renderContent();startBell();
 }
