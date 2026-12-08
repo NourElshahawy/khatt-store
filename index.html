@@ -51,6 +51,16 @@ a{color:inherit}button,input,select,textarea{font:inherit}html{scroll-behavior:s
       <feFlood flood-color="#120204" flood-opacity=".6"/><feComposite in2="so" operator="in" result="shadow"/>
       <feMerge><feMergeNode in="shadow"/><feMergeNode in="lit"/></feMerge>
     </filter>
+    <filter id="velvet" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.0035 0.009" numOctaves="2" seed="7" result="folds"/>
+      <feColorMatrix in="folds" type="luminanceToAlpha" result="h"/>
+      <feDiffuseLighting in="h" surfaceScale="34" diffuseConstant="1.15" lighting-color="#7d1f29" result="lit"><feDistantLight azimuth="235" elevation="42"/></feDiffuseLighting>
+      <feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="1" seed="2" result="fib"/>
+      <feColorMatrix in="fib" type="matrix" values="0 0 0 0 .12  0 0 0 0 .02  0 0 0 0 .04  0 0 0 .22 -.08" result="fibA"/>
+      <feComposite in="fibA" in2="lit" operator="atop" result="v"/>
+      <feComposite in="v" in2="SourceAlpha" operator="in"/>
+    </filter>
+    <radialGradient id="vig" cx=".5" cy=".38" r=".75"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset=".6" stop-color="#14030a" stop-opacity=".25"/><stop offset="1" stop-color="#0c0205" stop-opacity=".75"/></radialGradient>
     <filter id="metalS" x="-10%" y="-30%" width="120%" height="170%" color-interpolation-filters="sRGB">
       <feGaussianBlur in="SourceAlpha" stdDeviation="1.1" result="b"/>
       <feSpecularLighting in="b" surfaceScale="3" specularConstant="1" specularExponent="24" lighting-color="#ffffff" result="s"><fePointLight x="60" y="-90" z="120"/></feSpecularLighting>
@@ -106,10 +116,11 @@ a{color:inherit}button,input,select,textarea{font:inherit}html{scroll-behavior:s
   <div class="stage">
     <div class="tray" id="tray">
       <svg id="svg" viewBox="0 0 600 500" role="img" aria-label="Preview">
+        <g id="velv"><rect x="-200" y="-300" width="1000" height="1200" fill="#5a1820" filter="url(#velvet)"/><rect x="-200" y="-300" width="1000" height="1200" fill="url(#vig)"/></g>
         <g id="pend">
           <g id="chains"></g>
           <g filter="url(#metal)"><circle id="rL" r="8" fill="none" stroke-width="3.4"/><circle id="rR" r="8" fill="none" stroke-width="3.4"/>
-          <text id="tx" x="300" y="330" text-anchor="middle" direction="rtl" font-size="120">نور</text></g>
+          <text id="tx" x="300" y="330" text-anchor="middle" direction="rtl" font-size="120" paint-order="stroke" stroke-linejoin="round">نور</text></g>
         </g>
       </svg>
       <img class="photo" id="photo" alt="" hidden>
@@ -346,17 +357,26 @@ function showPhoto(i){st.photo=i;const p=photos();
   if(i<0){$('photo').hidden=true}else{$('photo').src=encodeURI(p[i]);$('photo').alt=tr('h1');$('photo').hidden=false}
   $('thumbs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.p)===i)))}
 
-// realistic cable chain: dark links + highlight on alternate links
-function chainPath(d,id){return `<path d="${d}" fill="none" stroke="url(#${id})" stroke-width="4.2" stroke-dasharray="6 2.4" stroke-linecap="round" opacity=".95"/>
-<path d="${d}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1.4" stroke-dasharray="2 6.4" stroke-dashoffset="-2" stroke-linecap="round"/>
-<path d="${d}" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="1.1" stroke-dasharray="2.6 5.8" stroke-dashoffset="-.6" stroke-linecap="round"/>`}
+// realistic cable chain: individual oval links laid along the curve, alternating flat / edge-on
+const SVGNS='http://www.w3.org/2000/svg';
+function chainPath(d,id){
+  const g=stops(id),hi=g[0],mid=g[Math.floor(g.length/2)],lo=g[g.length-2]||mid;
+  const p=document.createElementNS(SVGNS,'path');p.setAttribute('d',d);$('svg').appendChild(p);
+  const L=p.getTotalLength(),step=5.2;let out='';
+  for(let l=0,i=0;l<L;l+=step,i++){
+    const a=p.getPointAtLength(l),b=p.getPointAtLength(Math.min(L,l+.5)),ang=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
+    const flat=i%2===0,rx=3.6,ry=flat?2.1:.85;
+    out+=`<g transform="translate(${a.x.toFixed(1)} ${a.y.toFixed(1)}) rotate(${ang.toFixed(1)})"><ellipse rx="${rx}" ry="${ry}" fill="none" stroke="#1a0508" stroke-opacity=".35" stroke-width="1.5" transform="translate(.6 1.2)"/><ellipse rx="${rx}" ry="${ry}" fill="none" stroke="${flat?mid:lo}" stroke-width="1.25"/>${flat?`<path d="M${-rx*.55},${-ry*.85} A${rx},${ry} 0 0 1 ${rx*.55},${-ry*.85}" fill="none" stroke="${hi}" stroke-width=".8" stroke-linecap="round"/>`:''}</g>`;
+  }
+  p.remove();return out}
 function toLive(){if(st.photo>=0)showPhoto(-1)}
 function draw(){
   const f=FONTS.find(x=>x.id===st.font),m=METALS.find(x=>x.id===st.metal),t=$('tx'),name=shown();
-  t.textContent=name;t.style.fontFamily=f.f;t.style.fontWeight=f.w;t.setAttribute('fill',`url(#${m.g})`);
+  t.textContent=name;t.style.fontFamily=f.f;t.style.fontWeight=f.w;t.setAttribute('fill',`url(#${m.g})`);t.setAttribute('stroke',`url(#${m.g})`);
   let fs=124;t.setAttribute('font-size',fs);let b=t.getBBox();
   if(b.width>440){fs=Math.max(48,fs*440/b.width);t.setAttribute('font-size',fs);b=t.getBBox()}
-  const y=b.y+b.height*.4,xl=b.x-10,xr=b.x+b.width+10,s=`url(#${m.g})`;
+  t.setAttribute('stroke-width',(fs*.045).toFixed(1)); // a cut pendant is a solid plate: thicken thin hairlines like a jeweller does
+  const y=b.y+b.height*.4,xl=b.x-5,xr=b.x+b.width+5,s=`url(#${m.g})`;
   ['rL','rR'].forEach((id,i)=>{$(id).setAttribute('cx',i?xr:xl);$(id).setAttribute('cy',y);$(id).setAttribute('stroke',s)});
   $('chains').innerHTML=chainPath(`M48,-10 C70,140 ${xl-90},${y-50} ${xl-7},${y-2}`,m.g)+chainPath(`M552,-10 C530,140 ${xr+90},${y-50} ${xr+7},${y-2}`,m.g);
   $('fonts').querySelectorAll('.big').forEach(el=>el.textContent=name);
@@ -440,11 +460,11 @@ async function makeCard(){
   const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');
   const bg=x.createRadialGradient(540,500,60,540,620,950);bg.addColorStop(0,'#80262e');bg.addColorStop(.55,'#4a1217');bg.addColorStop(1,'#2a080b');x.fillStyle=bg;x.fillRect(0,0,1080,1350);
   // render the lit SVG pendant itself so the card matches the preview
-  const svg=$('svg').cloneNode(true);svg.setAttribute('xmlns','http://www.w3.org/2000/svg');svg.setAttribute('width','1080');svg.setAttribute('height','900');
+  const svg=$('svg').cloneNode(true);svg.setAttribute('xmlns','http://www.w3.org/2000/svg');svg.setAttribute('width','1080');svg.setAttribute('height','1350');svg.setAttribute('viewBox','0 -20 600 750');
   const defs=document.querySelector('svg defs').cloneNode(true);svg.insertBefore(defs,svg.firstChild);
   const t=svg.querySelector('#tx');t.style.fontFamily='';t.setAttribute('font-family',f.f.replace(/"/g,''));t.setAttribute('font-weight',f.w);
   const img=await loadImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg)));
-  if(img)x.drawImage(img,0,60,1080,900);
+  if(img)x.drawImage(img,0,0,1080,1350);
   else{x.font=`${f.w} 220px ${f.f}`;x.textAlign='center';x.direction='rtl';const g=x.createLinearGradient(0,450,0,700);stops(m.g).forEach((s,i,a)=>g.addColorStop(i/(a.length-1),s));x.fillStyle=g;x.fillText(name,540,660)}
   x.textAlign='center';x.direction=rtl()?'rtl':'ltr';x.fillStyle='#fed7b8';
   x.font=`500 48px ${bf}`;x.fillText(tr('cardLine'),540,1040);
