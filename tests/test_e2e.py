@@ -13,6 +13,11 @@ from playwright.sync_api import sync_playwright, expect
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FAKE = (ROOT / "tests" / "fake_supabase.js").read_text(encoding="utf-8")
+# Turnstile stand-in: hands out window.__TS_TOKEN ("ok-token" passes the fake siteverify, "" never solves)
+FAKE_TURNSTILE = """window.__tsLoaded=(window.__tsLoaded||0)+1;window.turnstile={
+  render(el,o){this.o=o;this.give();return 'w1'},
+  give(){const t=window.__TS_TOKEN;if(t)setTimeout(()=>this.o.callback(t),10)},
+  reset(){window.__tsResets=(window.__tsResets||0)+1;this.give()},remove(){},getResponse(){return window.__TS_TOKEN}};"""
 PORT = 8791
 BASE = f"http://localhost:{PORT}"
 LANGS = ["en", "ar", "fr", "es", "de", "tr", "id", "ms", "ur", "nl"]
@@ -60,16 +65,35 @@ def seed(orders=(), session=False, settings=None, admins=("owner@example.com",))
 def page_factory(browser, server):
     pages = []
 
-    def make(db=None, width=1280, height=900, lang=None):
+    def make(db=None, width=1280, height=900, lang=None, ts_token="ok-token", ip="203.0.113.7"):
         ctx = browser.new_context(viewport={"width": width, "height": height}, locale=lang or "en-US")
-        ctx.add_init_script(f"window.__FAKE_SEED={json.dumps(db or seed())};")
+        ctx.add_init_script(f"window.__FAKE_SEED={json.dumps(db or seed())};window.__TS_TOKEN={json.dumps(ts_token)};")
         ctx.route(re.compile(r"cdn\.jsdelivr\.net/.*supabase"), lambda r: r.fulfill(body=FAKE, content_type="application/javascript"))
         ctx.route(re.compile(r"fonts\.(googleapis|gstatic)\.com"), lambda r: r.abort())
-        pg = ctx.new_page()
-        pg.errors = []
-        pg.on("pageerror", lambda e: pg.errors.append(str(e)))
+        ctx.route(re.compile(r"challenges\.cloudflare\.com/turnstile/"), lambda r: r.fulfill(body=FAKE_TURNSTILE, content_type="application/javascript"))
+        ctx.api = {"calls": 0, "drop_response": 0, "ip": ip}
+
+        def api(route):
+            # mock of POST /api/order: the real functions/api/order.js runs in the page against the fake database
+            pg_ = route.request.frame.page
+            ctx.api["calls"] += 1
+            res = pg_.evaluate("async a=>{for(let i=0;!window.__fakeApi&&i<200;i++)await new Promise(r=>setTimeout(r,20));return window.__fakeApi(a)}",
+                               {"body": route.request.post_data, "ip": ctx.api["ip"]})
+            if ctx.api["drop_response"]:   # the order was saved but the answer never reached the browser
+                ctx.api["drop_response"] -= 1
+                return route.abort()
+            route.fulfill(status=res["status"], body=res["body"], content_type="application/json")
+        ctx.route("**/api/order", api)
+
+        def new_page():
+            pg = ctx.new_page()
+            pg.errors = []
+            pg.on("pageerror", lambda e: pg.errors.append(str(e)))
+            pg.api = ctx.api
+            pg.new_tab = new_page
+            return pg
         pages.append(ctx)
-        return pg
+        return new_page()
 
     yield make
     for c in pages:
@@ -388,3 +412,171 @@ def test_language_path_opens_that_language(page_factory):
     pg.wait_for_timeout(300)
     assert pg.evaluate("document.documentElement.lang") == "ar"
     assert pg.evaluate("document.documentElement.dir") == "rtl"
+
+
+# ---------- order endpoint: duplicates, numbers, limits ----------
+def ip_hash(ip="203.0.113.7", salt="test-salt"):
+    import hashlib
+    return hashlib.sha256(f"{ip}|{salt}".encode()).hexdigest()
+
+
+def now_iso(minutes_ago=0):
+    import datetime
+    return (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=minutes_ago)).isoformat().replace("+00:00", "Z")
+
+
+def open_store(pg, lang="en"):
+    pg.goto(f"{BASE}/index.html?lang={lang}")
+    pg.wait_for_timeout(300)
+
+
+def test_success_shows_a_readable_order_number(page_factory):
+    pg = page_factory(seed([make_order(order_no=41)]))
+    open_store(pg)
+    fill_order(pg)
+    pg.click("#fsub")
+    expect(pg.locator("#okNo")).to_have_text("Order number: KH-0042")
+    assert db_rows(pg)[-1]["order_no"] == 42
+    assert pg.evaluate("sessionStorage.getItem('khatt_coid')") is None
+    assert pg.errors == []
+
+
+def test_turnstile_loads_only_at_the_last_step(page_factory):
+    pg = page_factory(height=700)
+    open_store(pg)
+    assert pg.evaluate("window.__tsLoaded||0") == 0
+    pg.focus("#fn")
+    pg.wait_for_timeout(300)
+    assert pg.evaluate("window.__tsLoaded") == 1
+
+
+def test_a_lost_answer_then_retry_returns_the_same_order(page_factory):
+    pg = page_factory()
+    open_store(pg)
+    fill_order(pg)
+    pg.api["drop_response"] = 1
+    pg.click("#fsub")
+    expect(pg.locator("#er")).to_contain_text("Check your connection")
+    coid = pg.evaluate("sessionStorage.getItem('khatt_coid')")
+    assert coid and len(db_rows(pg)) == 1
+    pg.click("#fsub")
+    expect(pg.locator("#done")).to_be_visible()
+    rows = db_rows(pg)
+    assert len(rows) == 1 and rows[0]["client_order_id"] == coid
+    assert f"t={rows[0]['view_token']}" in pg.get_attribute("#trackBtn", "href")
+
+
+def test_refresh_mid_submit_does_not_create_a_second_order(page_factory):
+    pg = page_factory()
+    open_store(pg)
+    fill_order(pg)
+    pg.api["drop_response"] = 1
+    pg.click("#fsub")
+    pg.wait_for_timeout(400)
+    pg.reload()
+    pg.wait_for_timeout(300)
+    fill_order(pg)
+    pg.click("#fsub")
+    expect(pg.locator("#done")).to_be_visible()
+    assert len(db_rows(pg)) == 1
+    expect(pg.locator("#okTxt")).not_to_contain_text("already registered")
+
+
+def test_same_order_from_two_tabs_is_registered_once(page_factory):
+    a = page_factory()
+    b = a.new_tab()
+    open_store(a)
+    open_store(b)
+    fill_order(a)
+    fill_order(b)
+    a.click("#fsub")
+    expect(a.locator("#done")).to_be_visible()
+    b.click("#fsub")
+    expect(b.locator("#okTxt")).to_contain_text("already registered")
+    expect(b.locator("#okNo")).to_have_text("Order number: KH-0001")
+    assert b.get_attribute("#trackBtn", "href") == a.get_attribute("#trackBtn", "href")
+    assert len(db_rows(b)) == 1
+
+
+def test_fourth_order_from_one_connection_in_an_hour_is_refused(page_factory):
+    recent = [make_order(id=i, order_no=i, ref_code=f"rate{i}x", email=f"r{i}@example.com", ip_hash=ip_hash(), created_at=now_iso(10))
+              for i in (1, 2, 3)]
+    pg = page_factory(seed(recent))
+    open_store(pg)
+    fill_order(pg)
+    pg.click("#fsub")
+    expect(pg.locator("#er")).to_contain_text("Too many orders")
+    assert len(db_rows(pg)) == 3
+    pg.api["ip"] = "198.51.100.20"
+    pg.click("#fsub")
+    expect(pg.locator("#done")).to_be_visible()
+
+
+def test_order_past_the_drop_size_is_refused(page_factory):
+    full = [make_order(id=i, order_no=i, ref_code=f"full{i}x", email=f"f{i}@example.com", drop_name="drop-01") for i in (1, 2)]
+    pg = page_factory(seed(full, settings={"dropSize": 2}))
+    open_store(pg)
+    expect(pg.locator("#left")).to_have_text("This drop is full")
+    fill_order(pg)
+    pg.click("#fsub")
+    expect(pg.locator("#er")).to_have_text("This drop is full — no more orders can be placed in it.")
+    assert len(db_rows(pg)) == 2
+
+
+def test_a_bot_without_a_turnstile_pass_creates_no_order(page_factory):
+    pg = page_factory(ts_token="forged")
+    open_store(pg)
+    fill_order(pg)
+    pg.click("#fsub")
+    expect(pg.locator("#er")).to_contain_text("not a robot")
+    assert db_rows(pg) == []
+    # posting straight to the endpoint without a token is refused too
+    st = pg.evaluate("""async()=>(await fetch('/api/order',{method:'POST',headers:{'content-type':'application/json'},
+        body:JSON.stringify({client_order_id:crypto.randomUUID(),name_ar:'نور',font:'kufi',metal:'silver',chain:'45',full_name:'Bot Bot',
+        email:'b@example.com',phone:'+1 555 000 0000',country:'US',city:'X',address:'Street 1'})})).status""")
+    assert st == 403 and db_rows(pg) == []
+
+
+def test_an_oversized_field_is_refused_with_a_clear_message(page_factory):
+    pg = page_factory()
+    open_store(pg)
+    fill_order(pg)
+    pg.evaluate("document.getElementById('fn').removeAttribute('maxlength');document.getElementById('fn').value='L'.repeat(300)")
+    pg.click("#fsub")
+    expect(pg.locator("#er")).to_have_text("Add your full name for the shipping label.")
+    assert pg.evaluate("document.activeElement.id") == "fn"
+    assert db_rows(pg) == []
+
+
+def test_a_metal_switched_off_after_the_page_loaded_is_refused(page_factory):
+    pg = page_factory(seed(settings={"metals": ["silver", "gold"]}))
+    open_store(pg)
+    pg.click("[data-m=gold]")
+    fill_order(pg)
+    pg.evaluate("const d=JSON.parse(localStorage.getItem('__fakedb'));d.site_settings[0].data.metals=['silver'];localStorage.setItem('__fakedb',JSON.stringify(d))")
+    pg.click("#fsub")
+    expect(pg.locator("#er")).to_have_text("This metal isn't available right now. Please pick another one.")
+    assert db_rows(pg) == []
+
+
+@pytest.mark.parametrize("lang", LANGS)
+def test_every_new_message_is_translated(lang):
+    out = __import__("subprocess").check_output(["node", "-e", "global.window={};require('./content.js');process.stdout.write(JSON.stringify(window.KHATT.t))"], cwd=ROOT)
+    T = json.loads(out.decode("utf-8"))
+    for k in ["orderNo", "dupT", "eCaptcha", "eRate", "eFull", "eMetal", "eField", "dropFull"]:
+        assert T[lang].get(k), f"{lang}.{k} missing"
+        assert lang == "en" or T[lang][k] != T["en"][k], f"{lang}.{k} is still English"
+
+
+def test_rtl_order_on_a_390px_phone(page_factory):
+    pg = page_factory(width=390, height=844, lang="ar-EG")
+    pg.goto(f"{BASE}/ar.html")
+    pg.wait_for_timeout(300)
+    fill_order(pg, country="EG", fcity="القاهرة", faddr="شارع التحرير 10")
+    pg.click("#fsub")
+    expect(pg.locator("#done")).to_be_visible()
+    expect(pg.locator("#okNo")).to_have_text("رقم الطلب: KH-0001")
+    assert pg.evaluate("document.documentElement.dir") == "rtl"
+    assert pg.evaluate("document.documentElement.scrollWidth") <= 390
+    assert db_rows(pg)[0]["lang"] == "ar" and db_rows(pg)[0]["shipping"] == 4
+    assert pg.errors == []

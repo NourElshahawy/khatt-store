@@ -110,10 +110,10 @@ function shipFor(cc){return Number((S.shipping||{})[zoneOf(cc)]??0)}
 function cname(cc){try{return new Intl.DisplayNames([st.lang],{type:'region'}).of(cc)}catch(e){return cc}}
 function trackUrl(ref,tok){return `${siteRoot()}/track?o=${encodeURIComponent(ref)}&t=${encodeURIComponent(tok)}`}
 function siteRoot(){return (S.site||location.origin+location.pathname.replace(/\/[^/]*$/,'')).replace(/\/$/,'')}
-function renderDrop(){const r=reserved??37,size=Number(S.dropSize)||100;$('left').textContent=tr('dropLeft',{n:Math.max(0,size-r)})}
+function renderDrop(){const r=reserved??37,size=Number(S.dropSize)||100,n=Math.max(0,size-r);$('left').textContent=n?tr('dropLeft',{n}):tr('dropFull')}
 function renderRanks(){
   const me=ls.get('khatt_me');if(!me)return;
-  try{const tk=JSON.parse(ls.get('khatt_track')||'null');if(tk){$('trackBtn').href=trackUrl(tk.o,tk.t);$('trackBtn').hidden=false}}catch(e){}
+  try{const tk=JSON.parse(ls.get('khatt_track')||'null');if(tk){$('trackBtn').href=trackUrl(tk.o,tk.t);$('trackBtn').hidden=false;if(tk.n&&$('okNo').hidden){$('okNo').textContent=tr('orderNo',{no:orderNo(tk.n)});$('okNo').hidden=false}}}catch(e){}
   $('done').hidden=false;$('ranks').hidden=false;$('myLink').value=`${base()}?ref=${me}`;
   $('rkCount').textContent=tr('rkCount',{n:refN});
   const need=[0,1,3,5];
@@ -139,7 +139,45 @@ new IntersectionObserver(es=>es.forEach(en=>$('bar').classList.toggle('show',!en
 
 const okMail=v=>/^\S+@\S+\.\S+$/.test(v);
 const code=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';crypto.getRandomValues(new Uint8Array(7)).forEach(n=>s+=a[n%a.length]);return s};
-function fail(msg,el){$('er').textContent=msg;el.focus({preventScroll:true});el.scrollIntoView({behavior:'smooth',block:'center'})}
+function fail(msg,el){$('er').textContent=msg;if(!el)return;el.focus({preventScroll:true});el.scrollIntoView({behavior:'smooth',block:'center'})}
+const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}},del:k=>{try{sessionStorage.removeItem(k)}catch(e){}}};
+const orderNo=n=>n?'KH-'+String(n).padStart(4,'0'):'';
+
+// one id per order form session: a retry or a refresh mid-submit returns the same order instead of a second one
+const uuid=()=>{if(crypto.randomUUID)return crypto.randomUUID();const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`};
+const clientOrderId=()=>{let id=ss.get('khatt_coid');if(!/^[0-9a-f-]{36}$/i.test(id||'')){id=uuid();ss.set('khatt_coid',id)}return id};
+
+// Turnstile (bot check): loaded only once the visitor reaches the last step
+const TS_KEY=CFG.TURNSTILE_SITE_KEY||'';
+let tsP=null,tsId=null,tsTok='',tsWait=[];
+function tsLoad(){
+  if(!TS_KEY)return Promise.resolve();
+  if(tsP)return tsP;
+  tsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.async=true;s.onload=ok;s.onerror=no;document.head.appendChild(s)})
+    .then(()=>{tsId=window.turnstile.render('#ts',{sitekey:TS_KEY,action:'order',appearance:'interaction-only','refresh-expired':'auto',
+      callback:t=>{tsTok=t;tsWait.splice(0).forEach(f=>f(t))},'expired-callback':()=>{tsTok=''},'error-callback':()=>{tsTok=''}})})
+    .catch(()=>{tsP=null});
+  return tsP;
+}
+async function tsToken(){if(!TS_KEY)return '';await tsLoad();if(tsTok)return tsTok;return new Promise(r=>{tsWait.push(r);setTimeout(()=>r(tsTok),15000)})}
+function tsReset(){tsTok='';try{if(tsId!=null)window.turnstile.reset(tsId)}catch(e){}}
+$('s5').addEventListener('focusin',tsLoad,{once:true});
+new IntersectionObserver((es,ob)=>{if(es.some(en=>en.isIntersecting)){tsLoad();ob.disconnect()}},{rootMargin:'200px'}).observe($('totalBox'));
+
+const ERR={captcha_failed:'eCaptcha',rate_limited:'eRate',drop_full:'eFull',metal_unavailable:'eMetal'};
+const FIELD={name:['e1','nm'],name_ar:['e1','nm'],name_en:['e1','fe'],full_name:['e5','fn'],email:['e3','fmail'],phone:['e6','fp'],country:['e2','fc'],city:['e7','fcity'],address:['e7','faddr'],postal_code:['eField','fzip'],gift_note:['eField','gnote'],metal:['eMetal','metals']};
+
+function showDone(d,mail,name){
+  if(d.ref){ls.set('khatt_me',d.ref);if(d.view_token)ls.set('khatt_track',JSON.stringify({o:d.ref,t:d.view_token,n:d.order_no}))}
+  if(d.ref&&d.view_token){$('trackBtn').href=trackUrl(d.ref,d.view_token);$('trackBtn').hidden=false}
+  $('okNo').textContent=d.order_no?tr('orderNo',{no:orderNo(d.order_no)}):'';$('okNo').hidden=!d.order_no;
+  const dep=depOf(Number(d.price)+Number(d.shipping));
+  if(d.duplicate)$('okTxt').textContent=tr('dupT');
+  else $('okTxt').textContent=(S.depositUrl?tr('payNote',{dep:money(dep)})+' ':'')+tr('okT',{email:mail,name});
+  if(S.depositUrl&&!d.duplicate){$('payBtn').href=payLink(S.depositUrl,dep);$('payBtn').textContent=tr('pay',{dep:money(dep)});$('payBtn').removeAttribute('data-t');$('payBtn').hidden=false}
+  $('f').hidden=true;document.body.classList.add('ordered');$('bar').classList.remove('show');renderRanks();
+  $('done').scrollIntoView({behavior:'smooth',block:'start'});
+}
 
 let sending=false;
 $('f').addEventListener('submit',async e=>{
@@ -149,25 +187,33 @@ $('f').addEventListener('submit',async e=>{
   if(!ar&&!en){$('noar').open=true;return fail(tr('e1'),$('nm'))}
   if(full.length<3)return fail(tr('e5'),$('fn'));
   if(!okMail(mail))return fail(tr('e3'),$('fmail'));
-  if(phone.replace(/\D/g,'').length<7)return fail(tr('e6'),$('fp'));
+  if(phone.replace(/\D/g,'').length<7||/[^0-9+()./ -]/.test(phone))return fail(tr('e6'),$('fp'));
   if(!c)return fail(tr('e2'),$('fc'));
   if(!city)return fail(tr('e7'),$('fcity'));
   if(addr.length<5)return fail(tr('e7'),$('faddr'));
   $('er').textContent='';
   const btn=$('fsub');sending=true;btn.disabled=true;btn.textContent=tr('saving');
-  const me=code(),gift=$('gift').checked,vt=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
-  const bot=!!v('hp');
-  const row={drop_name:S.dropName,name_ar:ar||null,name_en:en||null,font:st.font,metal:st.metal,price:Number(S.prices[st.metal]),shipping:shipFor(c),chain:st.chain,full_name:full,phone,country:c,city,address:addr,postal_code:zip||null,email:mail,lang:st.lang,gift,gift_note:gift?$('gnote').value.trim()||null:null,ref_code:me,view_token:vt,referred_by:ls.get('khatt_ref')};
-  if(live&&!bot){const {error}=await sb.from('reservations').insert(row);
-    if(error){$('er').textContent=tr('e4');sending=false;btn.disabled=false;btn.textContent=tr('orderBtn');return}
-    reserved=(reserved||0)+1}
-  ls.set('khatt_me',me);if(!bot)ls.set('khatt_track',JSON.stringify({o:me,t:vt}));
-  $('trackBtn').href=trackUrl(me,vt);$('trackBtn').hidden=false;
-  const dep=depOf(Number(row.price)+Number(row.shipping));
-  $('okTxt').textContent=(S.depositUrl?tr('payNote',{dep:money(dep)})+' ':'')+tr('okT',{email:mail,name:ar||en});
-  if(S.depositUrl){$('payBtn').href=payLink(S.depositUrl,dep);$('payBtn').textContent=tr('pay',{dep:money(dep)});$('payBtn').removeAttribute('data-t');$('payBtn').hidden=false}
-  $('f').hidden=true;document.body.classList.add('ordered');$('bar').classList.remove('show');renderRanks();
-  $('done').scrollIntoView({behavior:'smooth',block:'start'});
+  const done=()=>{sending=false;btn.disabled=false;btn.textContent=tr('orderBtn')};
+  const gift=$('gift').checked,name=ar||en;
+  if(v('hp')){ // a bot filled the hidden field: pretend it worked, send nothing
+    showDone({ref:code(),price:S.prices[st.metal],shipping:shipFor(c)},mail,name);return done()}
+  if(!live){ // demo mode without Supabase: nothing is saved
+    showDone({ref:code(),view_token:code()+code()+code()+code(),price:S.prices[st.metal],shipping:shipFor(c)},mail,name);return done()}
+  for(let attempt=0;attempt<2;attempt++){
+    const body={client_order_id:clientOrderId(),turnstile:await tsToken(),name_ar:ar,name_en:en,font:st.font,metal:st.metal,chain:st.chain,
+      full_name:full,email:mail,phone,country:c,city,address:addr,postal_code:zip,lang:st.lang,gift,gift_note:gift?v('gnote'):'',ref:ls.get('khatt_ref'),website:v('hp')};
+    let res,d={};
+    try{res=await fetch('/api/order',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});d=await res.json().catch(()=>({}))}
+    catch(err){fail(tr('e4'));return done()} // offline: the same client_order_id is sent again on the next try
+    if(res.ok&&(d.ref||d.duplicate)){ss.del('khatt_coid');if(!d.duplicate&&!d.replay)reserved=(reserved||0)+1;showDone(d,mail,name);return done()}
+    tsReset();
+    if(d.error==='invalid_field'&&d.field==='client_order_id'&&!attempt){ss.del('khatt_coid');continue} // stale id from an earlier order in this tab
+    if(d.error==='drop_full'){reserved=Number(S.dropSize)||reserved;renderDrop()}
+    if(d.error==='invalid_field'&&FIELD[d.field]){const [k,id]=FIELD[d.field];fail(tr(k),$(id))}
+    else fail(tr(ERR[d.error]||(d.error==='invalid_field'?'eField':'e4')));
+    return done();
+  }
+  fail(tr('e4'));done();
 });
 
 // share card 1080×1350

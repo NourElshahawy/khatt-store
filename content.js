@@ -3,7 +3,8 @@
 window.KHATT={
  "config": {
   "SUPABASE_URL": "https://rdfgvdsfkxywlzsjywnr.supabase.co",
-  "SUPABASE_ANON_KEY": "sb_publishable_eNi4NO8ouHZ70tawhbbZOQ_bowaabgr"
+  "SUPABASE_ANON_KEY": "sb_publishable_eNi4NO8ouHZ70tawhbbZOQ_bowaabgr",
+  "TURNSTILE_SITE_KEY": "1x00000000000000000000AA"
  },
  "langs": [
   {
@@ -134,7 +135,15 @@ window.KHATT={
     "e6",
     "e7",
     "shipLine",
-    "shipPick"
+    "shipPick",
+    "orderNo",
+    "dupT",
+    "eCaptcha",
+    "eRate",
+    "eFull",
+    "eMetal",
+    "eField",
+    "dropFull"
    ]
   },
   {
@@ -291,7 +300,15 @@ window.KHATT={
    "shipPick": "Shipping is added when you pick your country",
    "trackBtn": "Track my order",
    "q6": "Will I pay customs?",
-   "a6": "Depending on your country, the courier may ask you for import duties or taxes when the parcel arrives. They aren't included in our price."
+   "a6": "Depending on your country, the courier may ask you for import duties or taxes when the parcel arrives. They aren't included in our price.",
+   "orderNo": "Order number: {no}",
+   "dupT": "This order is already registered — you don't need to order it again.",
+   "eCaptcha": "We couldn't confirm that you're not a robot. Wait a few seconds and try again.",
+   "eRate": "Too many orders from this connection in the last hour. Please try again later.",
+   "eFull": "This drop is full — no more orders can be placed in it.",
+   "eMetal": "This metal isn't available right now. Please pick another one.",
+   "eField": "Something in your details doesn't look right. Please check them and try again.",
+   "dropFull": "This drop is full"
   },
   "ar": {
    "h1": "سلسلة فضة 925 باسمك بالعربي، مقطوعة يدويًا لك وحدك",
@@ -381,7 +398,15 @@ window.KHATT={
    "shipPick": "تُضاف تكلفة الشحن عند اختيار دولتك",
    "trackBtn": "تابع طلبي",
    "q6": "هل سأدفع جمارك؟",
-   "a6": "حسب دولتك، قد تطلب منك شركة الشحن رسوم استيراد أو ضرائب عند وصول الطرد، وهي غير مشمولة في سعرنا."
+   "a6": "حسب دولتك، قد تطلب منك شركة الشحن رسوم استيراد أو ضرائب عند وصول الطرد، وهي غير مشمولة في سعرنا.",
+   "orderNo": "رقم الطلب: {no}",
+   "dupT": "هذا الطلب مسجّل بالفعل — لا داعي لطلبه مرة أخرى.",
+   "eCaptcha": "لم نتمكّن من التأكد من أنك لست روبوتًا. انتظر بضع ثوانٍ وحاول مرة أخرى.",
+   "eRate": "طلبات كثيرة من هذا الاتصال خلال الساعة الأخيرة. حاول مرة أخرى لاحقًا.",
+   "eFull": "اكتملت هذه الدفعة — لا يمكن تسجيل طلبات جديدة فيها.",
+   "eMetal": "هذا المعدن غير متاح الآن. اختر معدنًا آخر.",
+   "eField": "يبدو أن في بياناتك خطأ. راجعها وحاول مرة أخرى.",
+   "dropFull": "اكتملت هذه الدفعة"
   },
   "fr": {
    "h1": "Collier prénom en arabe en argent 925, découpé à la main rien que pour vous",
@@ -471,7 +496,15 @@ window.KHATT={
    "shipPick": "Les frais de livraison s'ajoutent quand vous choisissez votre pays",
    "trackBtn": "Suivre ma commande",
    "q6": "Vais-je payer la douane ?",
-   "a6": "Selon votre pays, le transporteur peut vous demander des droits ou taxes d'importation à l'arrivée du colis. Ils ne sont pas inclus dans notre prix."
+   "a6": "Selon votre pays, le transporteur peut vous demander des droits ou taxes d'importation à l'arrivée du colis. Ils ne sont pas inclus dans notre prix.",
+   "orderNo": "Numéro de commande : {no}",
+   "dupT": "Cette commande est déjà enregistrée — inutile de la passer à nouveau.",
+   "eCaptcha": "Nous n'avons pas pu vérifier que vous n'êtes pas un robot. Patientez quelques secondes et réessayez.",
+   "eRate": "Trop de commandes depuis cette connexion au cours de la dernière heure. Réessayez plus tard.",
+   "eFull": "Cette série est complète — elle n'accepte plus de commandes.",
+   "eMetal": "Ce métal n'est pas disponible pour le moment. Choisissez-en un autre.",
+   "eField": "Une information semble incorrecte. Vérifiez vos coordonnées et réessayez.",
+   "dropFull": "Cette série est complète"
   },
   "es": {
    "h1": "Collar con tu nombre en árabe en plata 925, cortado a mano solo para ti",
@@ -561,7 +594,15 @@ window.KHATT={
    "shipPick": "El envío se suma al elegir tu país",
    "trackBtn": "Seguir mi pedido",
    "q6": "¿Pagaré aduana?",
-   "a6": "Según tu país, la empresa de mensajería puede pedirte aranceles o impuestos de importación al llegar el paquete. No están incluidos en nuestro precio."
+   "a6": "Según tu país, la empresa de mensajería puede pedirte aranceles o impuestos de importación al llegar el paquete. No están incluidos en nuestro precio.",
+   "orderNo": "Número de pedido: {no}",
+   "dupT": "Este pedido ya está registrado: no hace falta pedirlo otra vez.",
+   "eCaptcha": "No pudimos confirmar que no eres un robot. Espera unos segundos e inténtalo de nuevo.",
+   "eRate": "Demasiados pedidos desde esta conexión en la última hora. Inténtalo más tarde.",
+   "eFull": "Esta tanda está completa: ya no admite más pedidos.",
+   "eMetal": "Este metal no está disponible ahora. Elige otro.",
+   "eField": "Algo en tus datos no parece correcto. Revísalos e inténtalo de nuevo.",
+   "dropFull": "Esta tanda está completa"
   },
   "de": {
    "h1": "Arabische Namenskette aus 925er Sterlingsilber, von Hand nur für dich gesägt",
@@ -651,7 +692,15 @@ window.KHATT={
    "shipPick": "Die Versandkosten kommen dazu, sobald du dein Land wählst",
    "trackBtn": "Bestellung verfolgen",
    "q6": "Muss ich Zoll zahlen?",
-   "a6": "Je nach Land kann der Paketdienst bei der Zustellung Einfuhrabgaben oder Steuern verlangen. Sie sind nicht in unserem Preis enthalten."
+   "a6": "Je nach Land kann der Paketdienst bei der Zustellung Einfuhrabgaben oder Steuern verlangen. Sie sind nicht in unserem Preis enthalten.",
+   "orderNo": "Bestellnummer: {no}",
+   "dupT": "Diese Bestellung ist schon registriert — du musst sie nicht noch einmal aufgeben.",
+   "eCaptcha": "Wir konnten nicht bestätigen, dass du kein Roboter bist. Warte ein paar Sekunden und versuch es noch einmal.",
+   "eRate": "Zu viele Bestellungen über diese Verbindung in der letzten Stunde. Bitte versuch es später noch einmal.",
+   "eFull": "Diese Serie ist voll — es können keine Bestellungen mehr aufgenommen werden.",
+   "eMetal": "Dieses Metall ist gerade nicht verfügbar. Bitte wähle ein anderes.",
+   "eField": "Etwas an deinen Angaben stimmt nicht. Bitte prüfe sie und versuch es noch einmal.",
+   "dropFull": "Diese Serie ist voll"
   },
   "tr": {
    "h1": "925 ayar gümüş Arapça isim kolye, sadece senin için elde kesildi",
@@ -741,7 +790,15 @@ window.KHATT={
    "shipPick": "Kargo ücreti ülkeni seçince eklenir",
    "trackBtn": "Siparişimi takip et",
    "q6": "Gümrük öder miyim?",
-   "a6": "Ülkene göre kargo firması paket gelince gümrük vergisi veya ithalat vergisi isteyebilir. Bunlar fiyatımıza dahil değildir."
+   "a6": "Ülkene göre kargo firması paket gelince gümrük vergisi veya ithalat vergisi isteyebilir. Bunlar fiyatımıza dahil değildir.",
+   "orderNo": "Sipariş numarası: {no}",
+   "dupT": "Bu sipariş zaten kayıtlı — tekrar sipariş vermene gerek yok.",
+   "eCaptcha": "Robot olmadığını doğrulayamadık. Birkaç saniye bekleyip tekrar dene.",
+   "eRate": "Son bir saatte bu bağlantıdan çok fazla sipariş geldi. Lütfen daha sonra tekrar dene.",
+   "eFull": "Bu seri doldu — artık sipariş alınamıyor.",
+   "eMetal": "Bu metal şu anda mevcut değil. Lütfen başka birini seç.",
+   "eField": "Bilgilerinde bir sorun var gibi görünüyor. Kontrol edip tekrar dene.",
+   "dropFull": "Bu seri doldu"
   },
   "id": {
    "h1": "Kalung nama Arab dari perak 925, dipotong tangan khusus untukmu",
@@ -831,7 +888,15 @@ window.KHATT={
    "shipPick": "Ongkir ditambahkan saat kamu memilih negara",
    "trackBtn": "Lacak pesananku",
    "q6": "Apakah saya bayar bea cukai?",
-   "a6": "Tergantung negaramu, kurir bisa meminta bea masuk atau pajak impor saat paket tiba. Biaya itu tidak termasuk dalam harga kami."
+   "a6": "Tergantung negaramu, kurir bisa meminta bea masuk atau pajak impor saat paket tiba. Biaya itu tidak termasuk dalam harga kami.",
+   "orderNo": "Nomor pesanan: {no}",
+   "dupT": "Pesanan ini sudah terdaftar — kamu tidak perlu memesannya lagi.",
+   "eCaptcha": "Kami tidak bisa memastikan bahwa kamu bukan robot. Tunggu beberapa detik lalu coba lagi.",
+   "eRate": "Terlalu banyak pesanan dari koneksi ini dalam satu jam terakhir. Coba lagi nanti.",
+   "eFull": "Batch ini sudah penuh — tidak bisa menerima pesanan lagi.",
+   "eMetal": "Logam ini sedang tidak tersedia. Silakan pilih yang lain.",
+   "eField": "Ada data yang sepertinya kurang tepat. Periksa lalu coba lagi.",
+   "dropFull": "Batch ini sudah penuh"
   },
   "ms": {
    "h1": "Rantai nama Arab perak 925, dipotong dengan tangan khas untuk anda",
@@ -921,7 +986,15 @@ window.KHATT={
    "shipPick": "Kos penghantaran ditambah apabila anda memilih negara",
    "trackBtn": "Jejak pesanan saya",
    "q6": "Adakah saya perlu bayar kastam?",
-   "a6": "Bergantung pada negara anda, kurier mungkin meminta duti import atau cukai semasa bungkusan tiba. Ia tidak termasuk dalam harga kami."
+   "a6": "Bergantung pada negara anda, kurier mungkin meminta duti import atau cukai semasa bungkusan tiba. Ia tidak termasuk dalam harga kami.",
+   "orderNo": "Nombor pesanan: {no}",
+   "dupT": "Pesanan ini sudah didaftarkan — anda tidak perlu memesannya lagi.",
+   "eCaptcha": "Kami tidak dapat mengesahkan bahawa anda bukan robot. Tunggu beberapa saat dan cuba lagi.",
+   "eRate": "Terlalu banyak pesanan daripada sambungan ini dalam sejam yang lalu. Sila cuba lagi kemudian.",
+   "eFull": "Kelompok ini sudah penuh — tiada lagi pesanan boleh dibuat.",
+   "eMetal": "Logam ini tidak tersedia sekarang. Sila pilih yang lain.",
+   "eField": "Ada maklumat yang kelihatan tidak betul. Sila semak dan cuba lagi.",
+   "dropFull": "Kelompok ini sudah penuh"
   },
   "ur": {
    "h1": "925 چاندی کا عربی نام والا لاکٹ، ہاتھ سے صرف آپ کے لیے کاٹا گیا",
@@ -1011,7 +1084,15 @@ window.KHATT={
    "shipPick": "ملک چننے پر شپنگ کی قیمت شامل ہو جاتی ہے",
    "trackBtn": "اپنا آرڈر ٹریک کریں",
    "q6": "کیا مجھے کسٹم ادا کرنا ہوگا؟",
-   "a6": "آپ کے ملک کے مطابق کورئیر پارسل پہنچنے پر امپورٹ ڈیوٹی یا ٹیکس مانگ سکتا ہے۔ یہ ہماری قیمت میں شامل نہیں۔"
+   "a6": "آپ کے ملک کے مطابق کورئیر پارسل پہنچنے پر امپورٹ ڈیوٹی یا ٹیکس مانگ سکتا ہے۔ یہ ہماری قیمت میں شامل نہیں۔",
+   "orderNo": "آرڈر نمبر: {no}",
+   "dupT": "یہ آرڈر پہلے ہی درج ہو چکا ہے — دوبارہ آرڈر کرنے کی ضرورت نہیں۔",
+   "eCaptcha": "ہم تصدیق نہیں کر سکے کہ آپ روبوٹ نہیں ہیں۔ چند سیکنڈ انتظار کر کے دوبارہ کوشش کریں۔",
+   "eRate": "پچھلے ایک گھنٹے میں اس کنکشن سے بہت زیادہ آرڈر آئے ہیں۔ براہِ کرم بعد میں دوبارہ کوشش کریں۔",
+   "eFull": "یہ بیچ مکمل ہو چکا ہے — اس میں مزید آرڈر نہیں لیے جا سکتے۔",
+   "eMetal": "یہ دھات ابھی دستیاب نہیں۔ براہِ کرم کوئی اور منتخب کریں۔",
+   "eField": "آپ کی معلومات میں کچھ درست نہیں لگ رہا۔ براہِ کرم دیکھ کر دوبارہ کوشش کریں۔",
+   "dropFull": "یہ بیچ مکمل ہو چکا ہے"
   },
   "nl": {
    "h1": "Arabische naamketting van 925 sterling zilver, met de hand voor jou gezaagd",
@@ -1101,7 +1182,15 @@ window.KHATT={
    "shipPick": "Verzendkosten komen erbij zodra je je land kiest",
    "trackBtn": "Bestelling volgen",
    "q6": "Betaal ik invoerrechten?",
-   "a6": "Afhankelijk van je land kan de bezorger bij aankomst invoerrechten of btw vragen. Die zitten niet in onze prijs."
+   "a6": "Afhankelijk van je land kan de bezorger bij aankomst invoerrechten of btw vragen. Die zitten niet in onze prijs.",
+   "orderNo": "Bestelnummer: {no}",
+   "dupT": "Deze bestelling is al geregistreerd — je hoeft hem niet opnieuw te plaatsen.",
+   "eCaptcha": "We konden niet bevestigen dat je geen robot bent. Wacht een paar seconden en probeer het opnieuw.",
+   "eRate": "Te veel bestellingen via deze verbinding in het afgelopen uur. Probeer het later opnieuw.",
+   "eFull": "Deze reeks is vol — er kunnen geen bestellingen meer bij.",
+   "eMetal": "Dit metaal is nu niet beschikbaar. Kies een ander.",
+   "eField": "Er lijkt iets niet te kloppen in je gegevens. Controleer ze en probeer het opnieuw.",
+   "dropFull": "Deze reeks is vol"
   }
  },
  "zones": {

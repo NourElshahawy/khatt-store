@@ -127,5 +127,6 @@ export function makeFakeRest(db, { now = () => Date.now(), onChange = () => {}, 
     }
     return new Response(JSON.stringify(out.body), { status: out.status, headers: { 'content-type': 'application/json' } });
   }
+  fetchImpl.insert = insert; // the same trigger rules for the fake supabase-js client (publishable key path)
   return fetchImpl;
 }

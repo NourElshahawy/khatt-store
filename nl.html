@@ -159,7 +159,7 @@ textarea.in{min-height:64px;resize:vertical}
 .total strong{font-family:Marcellus,serif;font-size:34px;color:var(--cream);white-space:nowrap}
 .total .sub{font-size:14px;opacity:.85}
 .left{font-size:14px;color:var(--gold)}
-.err{color:#ffb4a8;font-size:14px;min-height:20px}
+.err{color:#ffb4a8;font-size:14px;min-height:20px}.ts:empty{display:none}
 .order{width:100%;min-height:56px;font-size:17px}
 .trust{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:14px}
 .trust li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;align-items:start;opacity:.9}
@@ -189,7 +189,7 @@ textarea.in{min-height:64px;resize:vertical}
       <legend><b>5</b><span data-t="st5">Waar sturen we het naartoe?</span></legend>
       <div class="f5">
         <label><span data-t="fN">Volledige naam (voor verzending)</span><input class="in" id="fn" autocomplete="name" maxlength="80"></label>
-        <label><span data-t="fM">E-mail voor updates en de goedkeuringsfoto</span><input class="in" id="fmail" type="email" autocomplete="email" dir="ltr" inputmode="email"></label>
+        <label><span data-t="fM">E-mail voor updates en de goedkeuringsfoto</span><input class="in" id="fmail" type="email" autocomplete="email" dir="ltr" inputmode="email" maxlength="254"></label>
         <label><span data-t="fP">Telefoonnummer</span><input class="in" id="fp" type="tel" autocomplete="tel" dir="ltr" inputmode="tel" placeholder="+1 555 000 0000" maxlength="24"><small class="hint" data-t="fPh">Alleen zodat de bezorger je op de bezorgdag kan bereiken.</small></label>
         <label><span data-t="fC">Land</span><select class="in" id="fc" autocomplete="country"></select></label>
         <div class="two"><label><span data-t="fCity">Plaats</span><input class="in" id="fcity" autocomplete="address-level2" maxlength="80"></label><label><span data-t="fZip">Postcode (als je land die gebruikt)</span><input class="in" id="fzip" autocomplete="postal-code" dir="ltr" maxlength="16"></label></div>
@@ -203,6 +203,7 @@ textarea.in{min-height:64px;resize:vertical}
       <div class="row"><strong id="pr">$49</strong><span class="left" id="left"></span></div>
       <span class="sub" id="shipLine" aria-live="polite"></span>
       <span class="sub" data-t="barSub">Nu $25, de rest voor verzending</span>
+      <div class="ts" id="ts"></div>
       <div class="err" id="er" role="alert"></div>
       <button class="btn order" type="submit" id="fsub" data-t="orderBtn">Nu bestellen</button>
       <ul class="trust"><li data-t="tr1">Je keurt de tekening van de naam goed voordat we zagen</li><li data-t="tr2">Annuleer je voor het zagen, dan krijg je je aanbetaling volledig terug</li><li data-t="tr3">Wereldwijd verzonden met track &amp; trace, binnen 2–3 weken bij jou</li></ul>
@@ -215,7 +216,7 @@ textarea.in{min-height:64px;resize:vertical}
 @media(max-width:900px){.done{grid-column:auto;grid-row:auto}}
 .okb{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}.btn.dkg{color:var(--vel);border-color:#e9b993}.btn.dkg:hover{background:#fff}
 .hp{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.panelok{background:var(--cream);color:var(--ink);border-radius:22px;padding:24px}.panelok h3{font-size:28px;color:var(--vel);margin-bottom:8px}
+.panelok{background:var(--cream);color:var(--ink);border-radius:22px;padding:24px}.okno{margin:0 0 6px;font-weight:600;color:var(--vel);font-variant-numeric:tabular-nums}.panelok h3{font-size:28px;color:var(--vel);margin-bottom:8px}
 .btn.dk{background:var(--vel);color:var(--peach)}.btn.dk:hover{background:#7a2229}
 .ranks{border:1px solid var(--line);border-radius:22px;padding:24px}.ranks h3{font-size:24px;color:var(--cream);margin-bottom:6px}
 .link{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 18px}.link .in{flex:1 1 220px;width:auto;min-height:46px;font-size:15px;direction:ltr}
@@ -224,7 +225,7 @@ textarea.in{min-height:64px;resize:vertical}
 .tiers li.on{opacity:1;border-color:var(--gold);background:rgba(214,219,224,.1)}.tiers b{color:var(--cream)}
 </style>
   <div class="done" id="done" hidden>
-    <div class="panelok" role="status"><h3 data-t="okH">Je zit in Reeks 01</h3><p id="okTxt"></p><div class="okb"><a class="btn dk" id="payBtn" href="#" hidden data-t="pay">Betaal $25 aanbetaling</a><a class="btn ghost dkg" id="trackBtn" href="#" hidden data-t="trackBtn">Bestelling volgen</a></div></div>
+    <div class="panelok" role="status"><h3 data-t="okH">Je zit in Reeks 01</h3><p class="okno" id="okNo" hidden></p><p id="okTxt"></p><div class="okb"><a class="btn dk" id="payBtn" href="#" hidden data-t="pay">Betaal $25 aanbetaling</a><a class="btn ghost dkg" id="trackBtn" href="#" hidden data-t="trackBtn">Bestelling volgen</a></div></div>
     <div class="ranks" id="ranks" hidden>
       <h3 data-t="rkH">Stijg in rang door vrienden uit te nodigen</h3>
       <p style="margin:0;opacity:.9" id="rkCount"></p>

@@ -1,6 +1,8 @@
 /* Fake supabase-js for offline tests. Served in place of the CDN build.
    State lives in localStorage("__fakedb") so it survives page navigations inside one test.
-   RPCs mirror the SQL functions in schema.sql — keep them in step. */
+   RPCs mirror the SQL functions in schema.sql — keep them in step. Inserts go through
+   tests/fake_rest.js (the reservation_guard / set_order_prices triggers and CHECKs), and
+   window.__fakeApi runs the real functions/api/order.js against this same database. */
 (function () {
   const KEY = '__fakedb';
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) } catch (e) { return null } };
@@ -10,9 +12,6 @@
   const clone = x => JSON.parse(JSON.stringify(x));
   const settings = () => Object.assign({}, window.KHATT.settings, (db.site_settings[0] || {}).data || {});
 
-  // mirrors ship_zone() / ship_price() in schema.sql
-  const ZONES = window.KHATT.zones;
-  const zoneOf = cc => (Object.keys(ZONES).find(z => ZONES[z].includes(cc)) || 'ROW');
 
   class Q {
     constructor(t) { this.t = t; this.f = []; this.op = 'select'; this.one = false; this.maybe = false; this.lim = null; this.ord = null }
@@ -27,7 +26,7 @@
     single() { this.one = true; return this }
     maybeSingle() { this.one = true; this.maybe = true; return this }
     then(res, rej) { return Promise.resolve(this.run()).then(res, rej) }
-    run() {
+    async run() {
       const tbl = db[this.t] || (db[this.t] = []);
       const authed = !!db.session;
       if (this.op === 'insert') {
@@ -37,11 +36,9 @@
         if (r.status && r.status !== 'new') return { error: { message: 'new row violates row-level security policy' } };
         if ((r.paid && r.paid != 0) || r.approval_token || r.tracking) return { error: { message: 'new row violates row-level security policy' } };
         if (!r.view_token || String(r.view_token).length < 16) return { error: { message: 'new row violates row-level security policy' } };
-        const s = settings();
-        if (!(s.metals || ['silver']).includes(r.metal)) return { error: { message: 'metal not available' } };
-        r.price = Number(s.prices[r.metal]); r.shipping = Number((s.shipping || {})[zoneOf(r.country)] ?? 0);
-        Object.assign(r, { id: db.nextId++, created_at: new Date().toISOString(), status: 'new', paid: 0, payments: [], history: [] });
-        tbl.push(r); persist(); window.__lastInsert = r; return { data: null, error: null };
+        const res = (await rest()).insert(r);   // triggers + CHECK constraints
+        if (res.status !== 201) return { data: null, error: res.body };
+        window.__lastInsert = res.body[0]; return { data: null, error: null };
       }
       if (!authed && this.t === 'reservations') return { data: [], error: null };
       let rows = tbl.filter(r => this.f.every(fn => fn(r)));
@@ -57,18 +54,29 @@
       return { data: clone(rows), error: null };
     }
   }
+  const restMod = () => import(location.origin + '/tests/fake_rest.js');
+  const rest = async () => (await restMod()).makeFakeRest(db, { onChange: persist, turnstileHost: location.hostname });
+  // POST /api/order, served by the real Pages Function code (the Playwright test routes the request here)
+  window.__fakeApi = async ({ body, ip }) => {
+    const fresh = load(); if (fresh) Object.assign(db, fresh);   // another tab may have written meanwhile
+    const { handle } = await import(location.origin + '/functions/api/order.js');
+    const req = new Request(location.origin + '/api/order', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip }, body });
+    const res = await handle(req, { SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_test', TURNSTILE_SECRET: 'ts-secret', IP_SALT: 'test-salt' }, await rest());
+    persist();
+    return { status: res.status, body: await res.text() };
+  };
   const find = (ref, tok, col) => db.reservations.find(r => r.ref_code === ref && r[col] && r[col] === tok);
   const RPC = {
     drop_stats: ({ d }) => ({ reserved: db.reservations.filter(r => r.drop_name === d && r.status !== 'cancelled').length }),
     ref_count: ({ code }) => db.reservations.filter(r => r.referred_by === code && r.status !== 'cancelled').length,
-    get_approval: ({ ref, tok }) => { const r = find(ref, tok, 'approval_token'); return r ? { name_ar: r.name_ar, name_en: r.name_en, font: r.font, metal: r.metal, chain: r.chain, drawing_url: r.drawing_url, status: r.status, lang: r.lang } : null },
+    get_approval: ({ ref, tok }) => { const r = find(ref, tok, 'approval_token'); return r ? { order_no: r.order_no ?? null, name_ar: r.name_ar, name_en: r.name_en, font: r.font, metal: r.metal, chain: r.chain, drawing_url: r.drawing_url, status: r.status, lang: r.lang } : null },
     answer_approval: ({ ref, tok, ok, note }) => {
       const r = find(ref, tok, 'approval_token'); if (!r || !['drawing_sent', 'changes_requested'].includes(r.status)) return null;
       r.status = ok ? 'approved' : 'changes_requested'; if (!ok) r.customer_note = note; r.history.push({ at: new Date().toISOString(), e: ok ? 'العميل وافق على الرسم' : 'العميل طلب تعديل: ' + note }); persist(); return r.status;
     },
     get_order: ({ ref, tok }) => {
       const r = find(ref, tok, 'view_token'); if (!r) return null;
-      return { ref_code: r.ref_code, created_at: r.created_at, status: r.status, name_ar: r.name_ar, name_en: r.name_en, font: r.font, metal: r.metal, chain: r.chain,
+      return { ref_code: r.ref_code, order_no: r.order_no ?? null, created_at: r.created_at, status: r.status, name_ar: r.name_ar, name_en: r.name_en, font: r.font, metal: r.metal, chain: r.chain,
         country: r.country, price: r.price, shipping: r.shipping, paid: r.paid, carrier: r.carrier, tracking: r.tracking, drawing_url: r.drawing_url, lang: r.lang,
         approval_token: ['drawing_sent', 'changes_requested'].includes(r.status) ? r.approval_token : null };
     }
