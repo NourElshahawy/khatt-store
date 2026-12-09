@@ -55,11 +55,34 @@ def rel(c, path=''):
     return url(c, path)[len(SITE):]
 
 
+def track_href(c):
+    return '/track' if c == 'en' else f'/track?lang={c}'
+
+
 def t(c, k):
     v = T.get(c, {}).get(k) or T['en'].get(k) or ''
     v = v.replace('{dep}', f'{CUR}{DEP}').replace('{price}', f'{CUR}{PRICE}').replace('{n}', str(S.get('dropSize', 100)))
     v = v.replace('{pct}', str(S.get('depositPct', 50)))
     return None if re.search(r'\{\w+\}', v) else v
+
+
+PCT = re.compile(r'%\s?\{pct\}|\{pct\}\s?[%٪]')
+
+
+def pct_html(c, k):
+    """A text with its percent ("50%", "%50", "50٪") wrapped in <bdi>, so it keeps its own direction in RTL text."""
+    raw = T.get(c, {}).get(k) or T['en'].get(k) or ''
+    m = PCT.search(raw)
+    if not m:
+        return e(t(c, k) or '', quote=False)
+    n = str(S.get('depositPct', 50))
+    return (e(t_raw(c, raw[:m.start()]), quote=False) + '<bdi>' + e(m.group(0).replace('{pct}', n), quote=False)
+            + '</bdi>' + e(t_raw(c, raw[m.end():]), quote=False))
+
+
+def t_raw(c, v):
+    v = v.replace('{dep}', f'{CUR}{DEP}').replace('{price}', f'{CUR}{PRICE}').replace('{n}', str(S.get('dropSize', 100)))
+    return v.replace('{pct}', str(S.get('depositPct', 50)))
 
 
 def strip(s):
@@ -119,6 +142,8 @@ TEXT_EL = re.compile(r'(<(\w+)\b[^>]*\sdata-t="(\w+)"[^>]*>)([^<]*)(</\2>)')
 
 def page(src, c):
     out = TEXT_EL.sub(lambda m: m.group(1) + (e(t(c, m.group(3)) or '', quote=False)) + m.group(5), src)
+    out = re.sub(r'href="/track[^"]*" data-t="navTrack"', f'href="{track_href(c)}" data-t="navTrack"', out, count=1)
+    out = re.sub(r'(<span data-t="preBtn">).*?(</span>)', lambda m: m.group(1) + pct_html(c, 'preBtn') + m.group(2), out, count=1)
     out = re.sub(r'data-ta="(\w+)" aria-label="[^"]*"', lambda m: f'data-ta="{m.group(1)}" aria-label="{e(t(c, m.group(1)) or "")}"', out)
     out = re.sub(r'<strong id="pr">[^<]*</strong>', f'<strong id="pr">{CUR}{PRICE}</strong>', out, count=1)
     out = re.sub(r'<html lang="[^"]*" dir="[^"]*">', f'<html lang="{c}" dir="{"rtl" if c in RTL else "ltr"}">', out, count=1)
@@ -247,7 +272,7 @@ def guide_page(c, g):
 {script}
 </head>
 <body>
-<header class="nav"><div class="navin"><a class="logo" href="{rel(c)}" aria-label="Khatt">{LOGO['head']}</a><nav class="menu" aria-label="Main"><a class="mh" href="{rel(c)}#how">{e(t(c, "navHow"))}</a><a href="/track">{e(t(c, "navTrack"))}</a></nav><a class="nbtn" href="{rel(c)}#order">{e(t(c, "orderBtn"))}</a></div></header>
+<header class="nav"><div class="navin"><a class="logo" href="{rel(c)}" aria-label="Khatt">{LOGO['head']}</a><nav class="menu" aria-label="Main"><a class="mh" href="{rel(c)}#how">{e(t(c, "navHow"))}</a><a href="{track_href(c)}">{e(t(c, "navTrack"))}</a></nav><a class="nbtn" href="{rel(c)}#order">{e(t(c, "orderBtn"))}</a></div></header>
 <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="{rel(c)}">{e(t(c, "g_home"))}</a></li><li aria-current="page">{e(title)}</li></ol></nav>
 <main class="guide">
 <h1>{e(title)}</h1>

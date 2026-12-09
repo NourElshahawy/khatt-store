@@ -14,7 +14,7 @@ What runs where, which secrets exist, and how to undo each step. Keep this file 
 | Build command | *(empty)*: `python build.py` is run locally and its output is committed |
 | Build output directory | `/` (the repo root) |
 | Root directory | *(empty)* |
-| Functions | `functions/` (auto-detected): `POST /api/order`, plus `functions/[[path]].js` which answers 404 for repo files (`tests/`, `migrations/`, `functions/`, `docs/`, `scripts/`, `build.py`, `schema.sql`, dotfiles) |
+| Functions | `functions/` (auto-detected): `POST /api/order`, `POST /api/track` (find an order by number + email, 5 tries/hour per hashed IP), plus `functions/[[path]].js` which answers 404 for repo files (`tests/`, `migrations/`, `functions/`, `docs/`, `scripts/`, `build.py`, `schema.sql`, dotfiles) |
 | `_routes.json` | Functions run only for `/api/*` and those private paths; every other request is a free static hit |
 | `_headers` | CSP, HSTS, nosniff, Referrer-Policy, Permissions-Policy; `noindex` on `/admin`, `/approve`, `/track` |
 | Clean URLs | built in: `/ar` → `ar.html`, `/guide/chain-length` → `guide/chain-length.html`, `/ar/guide/…` → `ar/guide/….html`; `.html` URLs redirect (308) |
@@ -27,7 +27,7 @@ Values never go in the repo, in `content.js`, or in chat.
 
 | Name | What | Where it comes from |
 |---|---|---|
-| `SUPABASE_SERVICE_ROLE_KEY` | lets `/api/order` insert orders | Supabase → Project Settings → API Keys → **Secret key** (`sb_secret_…`; the legacy `service_role` JWT also works) |
+| `SUPABASE_SERVICE_ROLE_KEY` | lets `/api/order` insert orders and `/api/track` look one up | Supabase → Project Settings → API Keys → **Secret key** (`sb_secret_…`; the legacy `service_role` JWT also works) |
 | `TURNSTILE_SECRET` | server-side Turnstile check | Cloudflare → Turnstile → widget `khatt-order` → Secret key |
 | `IP_SALT` | makes stored IP hashes useless without it | random, e.g. `python -c "import secrets;print(secrets.token_hex(32))"`. Changing it resets the rate limit history |
 | `SUPABASE_URL` *(optional, plain text)* | defaults to `https://rdfgvdsfkxywlzsjywnr.supabase.co` from content.js | n/a |
@@ -45,7 +45,7 @@ npx wrangler pages secret list --project-name khatt-store
 Preview: add the same three in the dashboard (Settings → Variables and Secrets → Preview), using the same values,
 then redeploy the preview (Deployments → … → Retry deployment). Secrets apply only to deployments made after they are set.
 
-If a secret is missing, `/api/order` answers `500 server_error` and logs which name is missing; it never falls back to an open mode.
+If a secret is missing, `/api/order` or `/api/track` answers `500 server_error` and logs which name is missing; it never falls back to an open mode.
 
 ## 3. Turnstile
 
@@ -73,6 +73,7 @@ The store loads Turnstile only when the visitor reaches step 5. The function che
 | # | File | When | Removes access? |
 |---|---|---|---|
 | 1 | `migrations/2026-12-09-hardening.sql` | before the preview is tested | no (adds columns, CHECKs NOT VALID, guard trigger, order numbers) |
+| 1b | `migrations/2026-12-09-track-lookup.sql` | before the track lookup is tested on the preview | no (adds the `track_lookups` table and `track_lookup_hit()`, for the service key only) |
 | 2 | `migrations/2026-12-09-hardening-admin-aal2.sql` | after the owner has enrolled an authenticator on the live dashboard, and says yes | yes: dashboard data needs the 6-digit code |
 | 3 | `migrations/2026-12-09-hardening-drop-anon-insert.sql` | after main is live on Cloudflare and Vercel redirects there, and the owner says yes | yes: only `/api/order` can create orders |
 

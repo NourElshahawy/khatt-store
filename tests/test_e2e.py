@@ -304,6 +304,65 @@ def test_tracking_page_refuses_a_wrong_token(page_factory):
     pg.goto(f"{BASE}/track.html?o={o['ref_code']}&t=wrong")
     pg.wait_for_timeout(500)
     expect(pg.locator("#card")).to_contain_text("isn't valid")
+    expect(pg.locator("#lkNo")).to_be_visible()   # and offers the lookup form
+
+
+def stub_track_api(pg, status, body):
+    """Stub POST /api/track (the real function is tested in tests/unit/track.test.mjs); returns the bodies sent."""
+    sent = []
+
+    def handler(route):
+        sent.append(json.loads(route.request.post_data))
+        route.fulfill(status=status, body=json.dumps(body), content_type="application/json")
+    pg.route("**/api/track", handler)
+    return sent
+
+
+def test_track_without_a_link_shows_the_lookup_form_and_redirects_on_a_match(page_factory):
+    pg = page_factory()
+    sent = stub_track_api(pg, 200, {"url": "/track?o=REF1&t=TOK1"})
+    pg.route("**/track?o=REF1*", lambda r: r.fulfill(body="<p id=landed>ok</p>", content_type="text/html"))
+    pg.goto(f"{BASE}/track.html")
+    expect(pg.locator("h1")).to_have_text("Find your order")
+    pg.fill("#lkNo", "KH-0007")
+    pg.fill("#lkMail", "Sara@Example.com")
+    pg.click("#lkBtn")
+    expect(pg.locator("#landed")).to_be_visible()
+    assert sent == [{"order_no": "KH-0007", "email": "Sara@Example.com"}]
+    assert pg.errors == []
+
+
+@pytest.mark.parametrize("status,error,text", [(404, "not_found", "couldn't find an order"), (429, "rate_limited", "Too many tries")])
+def test_track_lookup_shows_one_generic_message_and_no_order_details(page_factory, status, error, text):
+    pg = page_factory()
+    stub_track_api(pg, status, {"error": error})
+    pg.goto(f"{BASE}/track.html?lang=en")
+    pg.fill("#lkNo", "7")
+    pg.fill("#lkMail", "x@example.com")
+    pg.click("#lkBtn")
+    expect(pg.locator("#lkErr")).to_contain_text(text)
+    expect(pg.locator("#lkBtn")).to_be_enabled()
+    assert pg.locator(".steps, .money").count() == 0
+
+
+def test_track_lookup_is_translated_and_right_to_left(page_factory):
+    pg = page_factory(lang="en-US")
+    pg.goto(f"{BASE}/track.html?lang=ar")
+    expect(pg.locator("h1")).to_have_text("ابحث عن طلبك")
+    assert pg.evaluate("document.documentElement.dir") == "rtl"
+    assert pg.get_attribute("#lkNo", "dir") == "ltr"
+    expect(pg.locator("label[for=lkMail]")).to_have_text("البريد الإلكتروني")
+
+
+def test_preorder_button_isolates_the_arabic_percent(page_factory):
+    for lang, want in [("ar", "50٪"), ("ur", "50٪"), ("en", "50%")]:
+        pg = page_factory()
+        pg.goto(f"{BASE}/index.html?lang={lang}")
+        pg.wait_for_timeout(300)
+        expect(pg.locator("#preBtn bdi")).to_have_text(want)
+        assert "%" not in pg.locator("#preBtn").inner_text().replace(want, "")
+    track = pg.get_attribute("[data-t=navTrack]", "href")
+    assert track == "/track"
 
 
 # ---------- approval page ----------

@@ -4,7 +4,8 @@
    Mirrors migrations/2026-12-09-hardening.sql and schema.sql — keep them in step:
      reservation_guard(): client_order_id unique, soft duplicate (15 min), 3 per ip_hash per hour, drop cap
      set_order_prices(): metal enabled, price and shipping from settings
-     CHECK constraints (reservations_*_ck), order_no sequence, ref_code unique */
+     CHECK constraints (reservations_*_ck), order_no sequence, ref_code unique
+   and migrations/2026-12-09-track-lookup.sql: track_lookup_hit() counts tries per hashed IP in the last hour */
 import { COUNTRIES, ZONES, DEFAULT_SETTINGS } from '../functions/_lib/data.js';
 
 export const TS_OK = 'ok-token'; // the only Turnstile token the fake siteverify accepts
@@ -60,6 +61,7 @@ function pick(r, select) {
 export function makeFakeRest(db, { now = () => Date.now(), onChange = () => {}, calls = [], turnstileHost } = {}) {
   db.reservations = db.reservations || [];
   db.site_settings = db.site_settings || [];
+  db.track_lookups = db.track_lookups || [];
   db.nextId = db.nextId || 1;
   db.nextOrderNo = db.nextOrderNo || 1 + db.reservations.reduce((m, r) => Math.max(m, r.order_no || 0), 0);
   const settings = () => Object.assign({}, DEFAULT_SETTINGS, (db.site_settings.find(s => s.id === 1) || {}).data || {});
@@ -107,6 +109,16 @@ export function makeFakeRest(db, { now = () => Date.now(), onChange = () => {}, 
     if (u.hostname === 'challenges.cloudflare.com') {
       const tok = init.body && init.body.get ? init.body.get('response') : null;
       out = { status: 200, body: tok === TS_OK ? { success: true, action: 'order', hostname: turnstileHost } : { success: false, 'error-codes': ['invalid-input-response'] } };
+    } else if (u.pathname.endsWith('/rest/v1/rpc/track_lookup_hit') && method === 'POST') {
+      const { h } = JSON.parse(init.body || '{}'), t = now();
+      if (!/^[0-9a-f]{64}$/.test(h || '')) out = pgError(400, 'P0001', 'bad_hash');
+      else {
+        db.track_lookups = db.track_lookups.filter(x => x.created_at > iso(t - 24 * 3600e3));
+        const n = db.track_lookups.filter(x => x.ip_hash === h && x.created_at > iso(t - 3600e3)).length;
+        db.track_lookups.push({ ip_hash: h, created_at: iso(t) });
+        onChange(db);
+        out = { status: 200, body: n + 1 };
+      }
     } else {
       const table = u.pathname.replace(/^.*\/rest\/v1\//, '');
       const rows = table === 'reservations' ? db.reservations : table === 'site_settings' ? db.site_settings : null;

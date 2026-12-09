@@ -26,6 +26,10 @@ const payLink=(u,a)=>/paypal\.me\/[^/?#]+\/?$/i.test(u)?u.replace(/\/?$/,'/'+a+(
 const depOf=t=>Math.ceil(t*(Number(S.depositPct)||50)/100);
 const curTotal=()=>{const c=($('fc')||{}).value;return Number(S.prices[st.metal]||0)+(c?shipFor(c):0)};
 const tr=(k,v={})=>String((T[st.lang]&&T[st.lang][k])||T.en[k]||'').replace(/\{(\w+)\}/g,(m,x)=>v[x]??(x==='dep'?money(depOf(curTotal())):x==='price'?money(Number(S.prices[st.metal]||0)):x==='pct'?String(Number(S.depositPct)||50):m));
+// Puts a text with a percent in el, the percent ("50%", "%50", "50٪") in a <bdi> so it keeps its direction in RTL text.
+function setPct(el,k){const n=String(Number(S.depositPct)||50),s=tr(k,{pct:'\u0001'}),m=s.match(/%\s?\u0001|\u0001\s?[%٪]/);
+  if(!m){el.textContent=s.replace('\u0001',n);return}
+  const b=document.createElement('bdi');b.textContent=m[0].replace('\u0001',n);el.replaceChildren(s.slice(0,m.index),b,s.slice(m.index+m[0].length))}
 const rtl=()=>!!(K.langs.find(l=>l.c===st.lang)||{}).rtl;
 const base=()=>S.site||(location.origin+location.pathname);
 const stops=g=>[...$(g).children].map(s=>s.getAttribute('stop-color'));
@@ -49,9 +53,10 @@ function fillCountries(){
 }
 function render(){
   document.documentElement.lang=st.lang;document.documentElement.dir=rtl()?'rtl':'ltr';$('langCur').textContent=K.langs.find(l=>l.c===st.lang).n;$('langList').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.l===st.lang)));fillCountries();
-  document.querySelectorAll('[data-t]').forEach(el=>{el.textContent=tr(el.dataset.t)});
+  document.querySelectorAll('[data-t]').forEach(el=>{if(el.dataset.t==='preBtn')setPct(el,'preBtn');else el.textContent=tr(el.dataset.t)});
   document.querySelectorAll('[data-ta]').forEach(el=>el.setAttribute('aria-label',tr(el.dataset.ta)));
   document.querySelectorAll('a[data-g]').forEach(a=>a.setAttribute('href',(st.lang==='en'?'':'/'+st.lang)+'/'+a.dataset.g));
+  document.querySelectorAll('[data-t=navTrack]').forEach(a=>a.setAttribute('href',st.lang==='en'?'/track':'/track?lang='+st.lang));
   renderStyles();
   if(!onMetals().some(m=>m.id===st.metal))st.metal=onMetals()[0].id;
   $('metals').closest('fieldset').hidden=onMetals().length<2;
@@ -91,7 +96,7 @@ function draw(){
   $('metals').querySelectorAll('text').forEach(el=>{const fsz=Math.min(46,300/Math.max(2,name.length));el.textContent=name;el.style.fontFamily=f.f;el.style.fontWeight=f.w;el.setAttribute('font-size',fsz)});
   const cc=$('fc').value,item=Number(S.prices[m.id]),ship=cc?shipFor(cc):0,price=money(item+ship);
   $('pr').textContent=price;$('barPr').textContent=price;$('barSub').textContent=tr('ms_'+m.id)+' · '+tr('barSub');
-  document.querySelectorAll('[data-t=barSub],[data-t=pay],[data-t=preBtn]').forEach(el=>el.textContent=tr(el.dataset.t));
+  document.querySelectorAll('[data-t=barSub],[data-t=pay]').forEach(el=>el.textContent=tr(el.dataset.t));setPct($('preBtn').querySelector('[data-t=preBtn]'),'preBtn');
   $('shipLine').textContent=cc?tr('shipLine',{country:cname(cc),ship:money(ship)}):tr('shipPick');
 }
 function zoneOf(cc){return Object.keys(K.zones||{}).find(z=>K.zones[z].includes(cc))||'ROW'}

@@ -31,6 +31,11 @@ h1{font-family:var(--hf);font-weight:400;font-size:clamp(24px,5vw,30px);line-hei
 .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border-radius:999px;border:0;font:600 16px var(--bf);cursor:pointer;text-decoration:none;background:var(--vel);color:var(--peach)}
 .btn.sec{background:transparent;color:var(--vel);border:1.5px solid var(--vel)}
 :focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.lk{display:grid;gap:6px}.lk label{font-weight:600;font-size:15px}.lk label+input{margin-bottom:10px}
+.lk input{width:100%;min-height:48px;padding:10px 14px;border:1.5px solid #927b68;border-radius:12px;background:#fff;color:var(--ink);font:16px var(--bf)}
+.lk input:focus-visible{outline:2px solid var(--vel);outline-offset:2px;border-color:var(--vel)}
+[dir=rtl] .lk input{text-align:right}.lk input::placeholder{color:#8a7470}
+.lkErr{margin:0;color:#9b1c24;font-weight:600;font-size:15px}.lkErr:empty{display:none}.lk .btn{margin-top:4px}.lk .btn:disabled{opacity:.7;cursor:wait}
 .nav{justify-self:stretch;margin:-24px -16px 28px}.nav .logo{margin:0}
 </style>
 </head>

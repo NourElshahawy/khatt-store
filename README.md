@@ -8,6 +8,7 @@ Static site plus one Cloudflare Pages Function. No build step on the server: `bu
 | `admin.html` + `js/admin.js` | Dashboard: edit every text in 10 languages, prices, product photos, orders. Magic link + authenticator app |
 | `track.html`, `approve.html` (+ `js/`) | Customer tracking page and drawing approval page (secret links) |
 | `functions/api/order.js` | `POST /api/order`: Turnstile, validation, IP-hash rate limit, insert with the service key |
+| `functions/api/track.js` | `POST /api/track`: order number + email → the tracking link (never address or phone), 5 tries/hour per IP hash |
 | `content.js` | All texts (10 languages), countries, zones, default prices, Supabase URL + publishable key, Turnstile site key |
 | `schema.sql`, `migrations/` | Database tables, security rules, triggers. New changes go in a dated migration, then into `schema.sql` |
 | `_headers`, `_routes.json` | Security headers (CSP) and which paths run functions on Cloudflare Pages |
