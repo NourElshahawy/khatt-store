@@ -12,7 +12,7 @@ import pytest
 from playwright.sync_api import sync_playwright, expect
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-FAKE = (ROOT / "tests" / "fake_supabase.js").read_text()
+FAKE = (ROOT / "tests" / "fake_supabase.js").read_text(encoding="utf-8")
 PORT = 8791
 BASE = f"http://localhost:{PORT}"
 LANGS = ["en", "ar", "fr", "es", "de", "tr", "id", "ms", "ur", "nl"]
@@ -321,8 +321,8 @@ def test_shipping_zone_prices_are_editable(page_factory):
 
 # ---------- consistency between the site and the database ----------
 def test_shipping_zones_match_the_database_function():
-    js = (ROOT / "content.js").read_text()
-    sql = (ROOT / "schema.sql").read_text()
+    js = (ROOT / "content.js").read_text(encoding="utf-8")
+    sql = (ROOT / "schema.sql").read_text(encoding="utf-8")
     zones = json.loads(re.search(r'"zones":\s*(\{.*?\})', js, re.S).group(1))
     for zone, codes in zones.items():
         m = re.search(rf"when cc in \(([^)]*)\) then '{zone}'", sql)
