@@ -138,6 +138,65 @@ def test_store_has_no_sideways_scroll_on_phone(page_factory):
     assert pg.evaluate("document.documentElement.scrollWidth") <= 360
 
 
+def test_style_dropdown_shows_the_name_in_each_font_and_works_by_keyboard(page_factory):
+    pg = page_factory()
+    pg.goto(f"{BASE}/index.html?lang=en")
+    pg.wait_for_timeout(300)
+    pg.fill("#nm", "مريم")
+    pg.focus("#styleBtn")
+    pg.keyboard.press("ArrowDown")  # opens on the current style
+    expect(pg.locator("#styleList")).to_be_visible()
+    assert pg.get_attribute("#styleBtn", "aria-expanded") == "true"
+    assert pg.eval_on_selector_all("#styleList .g", "els=>els.map(e=>e.textContent)") == ["مريم"] * 4
+    assert pg.eval_on_selector_all("#styleList [role=option]", "els=>els.map(e=>e.getAttribute('aria-selected'))") == ["true", "false", "false", "false"]
+    pg.keyboard.press("End")
+    assert pg.get_attribute("#styleBtn", "aria-activedescendant") == "sty-bold"
+    pg.keyboard.press("Escape")  # closes without changing
+    expect(pg.locator("#styleList")).to_be_hidden()
+    expect(pg.locator("#styleCur")).to_have_text("Ruqaa")
+    pg.keyboard.press("ArrowDown"); pg.keyboard.press("ArrowDown"); pg.keyboard.press("Enter")
+    expect(pg.locator("#styleCur")).to_have_text("Kufi")
+    assert pg.evaluate("document.activeElement.id") == "styleBtn"
+    assert "Reem Kufi" in pg.evaluate("getComputedStyle(document.getElementById('tx')).fontFamily")
+    pg.click("#styleBtn"); pg.click("#sty-naskh")  # and by mouse
+    expect(pg.locator("#styleCur")).to_have_text("Naskh")
+    fill_order(pg)
+    pg.click("#fsub")
+    expect(pg.locator("#done")).to_be_visible()
+    assert db_rows(pg)[0]["font"] == "naskh"
+    assert pg.errors == []
+
+
+def test_clear_button_and_preorder_button(page_factory):
+    pg = page_factory()
+    pg.goto(f"{BASE}/index.html?lang=en")
+    pg.wait_for_timeout(300)
+    pg.click("#nmClear")
+    assert pg.input_value("#nm") == "" and pg.evaluate("document.activeElement.id") == "nm"
+    pg.click("#preBtn")
+    pg.wait_for_timeout(600)
+    assert pg.evaluate("document.activeElement.dataset.c") == "45"  # first choice of the order slip
+    expect(pg.locator("#preBtn")).to_contain_text("50%")
+
+
+def test_success_offers_share_card_and_no_invite_panel(page_factory):
+    pg = page_factory()
+    pg.goto(f"{BASE}/index.html?lang=en")
+    pg.wait_for_timeout(300)
+    for gone in ("#ranks", "#myLink", "#sugs", "#thumbs", "#fonts"):
+        assert pg.locator(gone).count() == 0, gone
+    assert "friend" not in pg.inner_text(".faq").lower()
+    expect(pg.locator("#mkCard")).to_be_hidden()  # only after ordering
+    fill_order(pg)
+    pg.click("#fsub")
+    expect(pg.locator("#done")).to_be_visible()
+    expect(pg.locator("#mkCard")).to_have_text("Share your design")
+    pg.click("#mkCard")
+    expect(pg.locator("#dlg")).to_be_visible()
+    assert pg.evaluate("document.getElementById('cardImg').src.startsWith('data:image/png')")
+    assert pg.errors == []
+
+
 @pytest.mark.parametrize("country,zone_price", [("SE", 15), ("PA", 18), ("EG", 4), ("SA", 12), ("JP", 20)])
 def test_shipping_is_added_by_country(page_factory, country, zone_price):
     pg = page_factory()
@@ -363,7 +422,7 @@ def test_silver_only_hides_the_metal_step_and_renumbers(page_factory):
     pg.wait_for_timeout(300)
     expect(pg.locator("#metals")).to_be_hidden()
     nums = pg.eval_on_selector_all("#f fieldset:not([hidden]) legend b", "els=>els.map(e=>e.textContent)")
-    assert nums == ["1", "2", "3", "4"]
+    assert nums == ["1", "2"]  # name and style sit in the hero; the order slip has chain length and address
 
 
 def test_gold_order_is_refused_when_gold_is_switched_off(page_factory):

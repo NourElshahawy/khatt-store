@@ -93,7 +93,8 @@ def test_turnstile_runs_at_the_last_step(page):
 def test_share_card_renders_and_downloads(page):
     page.goto(URL + "/")
     page.wait_for_load_state("networkidle")
-    page.click("#mkCard")
+    # the button lives on the success screen; a real order is not placed here, so press it from script
+    page.evaluate("document.getElementById('mkCard').click()")
     wait_js(page, "document.getElementById('cardImg').src.startsWith('data:image/png')")
     with page.expect_download() as d:
         page.click("#cardShare")

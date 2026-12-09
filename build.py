@@ -58,6 +58,7 @@ def rel(c, path=''):
 def t(c, k):
     v = T.get(c, {}).get(k) or T['en'].get(k) or ''
     v = v.replace('{dep}', f'{CUR}{DEP}').replace('{price}', f'{CUR}{PRICE}').replace('{n}', str(S.get('dropSize', 100)))
+    v = v.replace('{pct}', str(S.get('depositPct', 50)))
     return None if re.search(r'\{\w+\}', v) else v
 
 
@@ -118,6 +119,7 @@ TEXT_EL = re.compile(r'(<(\w+)\b[^>]*\sdata-t="(\w+)"[^>]*>)([^<]*)(</\2>)')
 
 def page(src, c):
     out = TEXT_EL.sub(lambda m: m.group(1) + (e(t(c, m.group(3)) or '', quote=False)) + m.group(5), src)
+    out = re.sub(r'data-ta="(\w+)" aria-label="[^"]*"', lambda m: f'data-ta="{m.group(1)}" aria-label="{e(t(c, m.group(1)) or "")}"', out)
     out = re.sub(r'<strong id="pr">[^<]*</strong>', f'<strong id="pr">{CUR}{PRICE}</strong>', out, count=1)
     out = re.sub(r'<html lang="[^"]*" dir="[^"]*">', f'<html lang="{c}" dir="{"rtl" if c in RTL else "ltr"}">', out, count=1)
     out = re.sub(r'href="[^"]*" data-g="([^"]+)"', lambda m: f'href="{rel(c, m.group(1))}" data-g="{m.group(1)}"', out)
@@ -201,6 +203,16 @@ def body_shipping(c):
             + h2(c, 'g_customs_h') + p(c, 'a6'))
 
 
+# the header (wine) and footer (silver) logos are taken from the store page, so there is one copy of each
+LOGO = {}
+
+
+def logos(src):
+    found = re.findall(r'<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Khatt" viewBox="0 0 300 120">.*?</svg>', src, re.S)
+    assert len(found) == 2, 'index.html should hold the header and the footer logo'
+    LOGO['head'], LOGO['foot'] = found
+
+
 BODIES = {'guide/chain-length': body_chain, 'guide/arabic-fonts': body_fonts,
           'guide/silver-care': body_care, 'shipping': body_shipping}
 GUIDE_FONTS = ('https://fonts.googleapis.com/css2?family=Marcellus&family=Figtree:wght@400;600'
@@ -230,11 +242,12 @@ def guide_page(c, g):
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="{fonts}" rel="stylesheet">
+<link href="/css/chrome.css" rel="stylesheet">
 <link href="/css/guide.css" rel="stylesheet">
 {script}
 </head>
 <body>
-<header class="top"><a class="brand" href="{rel(c)}">Khatt <span lang="ar">خط</span></a><a class="btn" href="{rel(c)}#s5">{e(t(c, "orderBtn"))}</a></header>
+<header class="nav"><div class="navin"><a class="logo" href="{rel(c)}" aria-label="Khatt">{LOGO['head']}</a><nav class="menu" aria-label="Main"><a class="mh" href="{rel(c)}#how">{e(t(c, "navHow"))}</a><a href="/track">{e(t(c, "navTrack"))}</a></nav><a class="nbtn" href="{rel(c)}#order">{e(t(c, "orderBtn"))}</a></div></header>
 <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="{rel(c)}">{e(t(c, "g_home"))}</a></li><li aria-current="page">{e(title)}</li></ol></nav>
 <main class="guide">
 <h1>{e(title)}</h1>
@@ -242,7 +255,8 @@ def guide_page(c, g):
 {BODIES[path](c)}
 <p class="cta"><a class="btn" href="{rel(c)}">{e(t(c, "orderBtn"))}</a></p>
 </main>
-<footer>
+<footer class="foot">
+<a class="logo" href="{rel(c)}" aria-label="Khatt">{LOGO['foot']}</a>
 <nav aria-label="{e(t(c, "g_more"))}"><h2>{e(t(c, "g_more"))}</h2><ul>{others}</ul></nav>
 <nav aria-label="Language"><ul class="langs">{langs}</ul></nav>
 <p>{e(t(c, "foot"))}</p>
@@ -314,6 +328,7 @@ def main():
         src = re.sub(r'<title>.*?</title>\s*', '', src, count=1)
         src = re.sub(r'<meta (name="description"|property="og:[a-z]+")[^>]*>\s*', '', src)
         src = src.replace('<head>', '<head>\n<!--seo--><!--/seo-->', 1)
+    logos(src)
     for c in CODES:
         write('index.html' if c == 'en' else f'{c}.html', page(src, c))
         for g in GUIDES:
