@@ -75,7 +75,18 @@ def test_turnstile_runs_at_the_last_step(page):
     page.wait_for_load_state("networkidle")
     assert page.evaluate("typeof window.turnstile") == "undefined"
     page.focus("#fn")
-    wait_js(page, "(document.querySelector('#ts [name=\"cf-turnstile-response\"]')?.value||'').length>10")
+    # The real site key asks automated browsers to click "Verify you are human", so no token comes back here.
+    # Check instead that the widget rendered in #ts and opened its challenge frame for the real key
+    # (the frame sits in a closed shadow root, so it is found through Playwright's frame list).
+    wait_js(page, "typeof window.turnstile==='object' && !!document.querySelector('#ts [name=\"cf-turnstile-response\"]')")
+    key = page.evaluate("window.KHATT.config.TURNSTILE_SITE_KEY")
+    assert key.startswith("0x"), "content.js still has a Turnstile test key"
+    for _ in range(50):
+        if any("challenges.cloudflare.com" in f.url and key in f.url for f in page.frames):
+            break
+        page.wait_for_timeout(200)
+    else:
+        raise AssertionError("no Turnstile challenge frame for " + key)
     clean(page)
 
 
