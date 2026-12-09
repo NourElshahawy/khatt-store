@@ -4,4 +4,4 @@ Disallow: /admin
 Disallow: /approve
 Disallow: /track
 
-Sitemap: https://khatt-store-sigma.vercel.app/sitemap.xml
+Sitemap: https://khatt-store.pages.dev/sitemap.xml

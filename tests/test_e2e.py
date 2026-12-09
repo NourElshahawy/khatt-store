@@ -395,16 +395,19 @@ def test_dashboard_suggests_half_then_the_rest(page_factory):
 def test_prerendered_pages_are_fresh_and_readable_without_js():
     import re, json, subprocess, pathlib
     root = pathlib.Path(__file__).parent.parent
-    before = {p.name: p.read_text(encoding='utf-8') for p in root.glob('*.html')}
+    built = lambda: {str(p.relative_to(root)): p.read_text(encoding='utf-8') for p in root.rglob('*')
+                     if p.suffix in ('.html', '.txt', '.xml') or p.name == 'data.js'
+                     if not {'tests', '.git', 'node_modules', '.wrangler'} & set(p.relative_to(root).parts)}
+    before = built()
     subprocess.run([sys.executable, 'build.py'], cwd=root, check=True, capture_output=True)
-    after = {p.name: p.read_text(encoding='utf-8') for p in root.glob('*.html')}
+    after = built()
     assert before == after, "run python build.py after editing index.html or content.js"
     for f in ['index.html', 'ar.html', 'fr.html']:
-        s = after[f]
+        s = after[f]  # store pages
         h1 = re.search(r'<h1[^>]*>([^<]+)</h1>', s).group(1)
         assert len(h1) > 10
         ld = json.loads(re.search(r'application/ld\+json">(.*?)</script>', s).group(1))
-        assert {x['@type'] for x in ld} == {'Organization', 'Product', 'FAQPage'}
+        assert {x['@type'] for x in ld} == {'Organization', 'Product', 'FAQPage', 'BreadcrumbList'}
         assert s.count('hreflang=') == 11 and 'rel="canonical"' in s
         assert 'Supabase is connected' not in re.sub(r'<span[^>]*hidden>.*?</span>', '', s)
 
@@ -639,3 +642,79 @@ def test_an_abandoned_enrolment_is_replaced_and_later_still_opens(page_factory):
     assert [f["id"] for f in pg.evaluate("JSON.parse(localStorage.getItem('__fakedb')).factors")] != ["old"]
     pg.click("#mfaLater")
     expect(pg.locator("#app")).to_be_visible()
+
+
+# ---------- buyer guides (pre-rendered, 10 languages) ----------
+GUIDE_PATHS = ["guide/chain-length", "guide/arabic-fonts", "guide/silver-care", "shipping"]
+
+
+def site_url():
+    out = __import__("subprocess").check_output(["node", "-e", "global.window={};require('./content.js');process.stdout.write(window.KHATT.settings.site)"], cwd=ROOT)
+    return out.decode("utf-8").rstrip("/")
+
+
+@pytest.mark.parametrize("lang", LANGS)
+@pytest.mark.parametrize("path", GUIDE_PATHS)
+def test_guide_page_is_prerendered_with_seo_tags(lang, path):
+    site = site_url()
+    f = ROOT / (f"{path}.html" if lang == "en" else f"{lang}/{path}.html")
+    s = f.read_text(encoding="utf-8")
+    me = f"{site}/{path}" if lang == "en" else f"{site}/{lang}/{path}"
+    assert f'<html lang="{lang}" dir="{"rtl" if lang in ("ar", "ur") else "ltr"}">' in s
+    assert f'<link rel="canonical" href="{me}">' in s
+    assert s.count('rel="alternate" hreflang=') == 11
+    ld = json.loads(re.search(r'application/ld\+json">(.*?)</script>', s).group(1))
+    types = {x["@type"] for x in ld}
+    assert "BreadcrumbList" in types and ("WebPage" if path == "shipping" else "Article") in types
+    crumbs = next(x for x in ld if x["@type"] == "BreadcrumbList")["itemListElement"]
+    assert crumbs[-1]["item"] == me
+    h1 = re.search(r"<h1>([^<]+)</h1>", s).group(1)
+    assert len(h1) > 10
+    visible = re.sub(r"<!--.*?-->|<script.*?</script>|<style.*?</style>", "", s, flags=re.S)
+    assert "TODO" not in visible and not re.search(r"\{[a-z]+\}", visible)
+    assert "<script>" not in s, "no inline code (CSP)"
+
+
+def test_store_footer_links_the_guides_in_the_page_language(page_factory):
+    pg = page_factory()
+    pg.goto(f"{BASE}/ar.html")
+    pg.wait_for_timeout(300)
+    assert pg.get_attribute("a[data-g='shipping']", "href") == "/ar/shipping"
+    assert "ar/guide/chain-length" in (ROOT / "ar.html").read_text(encoding="utf-8")
+    pg.click("#langBtn")
+    pg.click("[data-l=fr]")
+    assert pg.get_attribute("a[data-g='guide/silver-care']", "href") == "/fr/guide/silver-care"
+
+
+def test_font_guide_previews_the_typed_name_in_all_four_styles(page_factory):
+    pg = page_factory(width=390, height=844)
+    pg.goto(f"{BASE}/ar/guide/arabic-fonts.html")
+    pg.fill("#gname", "ليلى")
+    assert pg.eval_on_selector_all(".gp", "els=>els.map(e=>e.textContent)") == ["ليلى"] * 4
+    assert pg.evaluate("document.documentElement.scrollWidth") <= 390
+    assert pg.errors == []
+
+
+def test_shipping_guide_shows_the_zone_prices_from_settings():
+    s = (ROOT / "shipping.html").read_text(encoding="utf-8")
+    for zone_price in ("$4", "$12", "$15", "$18", "$20"):
+        assert f'<td dir="ltr">{zone_price}</td>' in s
+    assert "Sweden" in s and "Panama" in s
+
+
+def test_sitemap_and_llms_list_every_page_in_every_language():
+    site = site_url()
+    sm = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
+    locs = re.findall(r"<loc>([^<]+)</loc>", sm)
+    assert len(locs) == len(LANGS) * (1 + len(GUIDE_PATHS)) and len(set(locs)) == len(locs)
+    assert f"{site}/ar/guide/chain-length" in locs and f"{site}/shipping" in locs
+    llms = (ROOT / "llms.txt").read_text(encoding="utf-8")
+    assert all(f"{site}/{p}" in llms for p in GUIDE_PATHS)
+    assert f"Sitemap: {site}/sitemap.xml" in (ROOT / "robots.txt").read_text(encoding="utf-8")
+
+
+def test_indexnow_key_file_is_served():
+    out = __import__("subprocess").check_output(["node", "-e", "global.window={};require('./content.js');process.stdout.write(window.KHATT.settings.indexNowKey)"], cwd=ROOT)
+    key = out.decode("utf-8")
+    assert re.fullmatch(r"[0-9a-f]{32}", key)
+    assert (ROOT / f"{key}.txt").read_text(encoding="utf-8").strip() == key

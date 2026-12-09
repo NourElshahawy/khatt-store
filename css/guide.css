@@ -1,0 +1,40 @@
+/* Buyer guides (/guide/*, /shipping): the store's velvet and peach, plain reading layout. */
+:root{color-scheme:dark;--vel:#59171b;--vel2:#3d0e12;--peach:#fed7b8;--cream:#fff4ea;--ink:#2a0a0d;--gold:#d6dbe0;--line:rgba(254,215,184,.2);--hf:Marcellus,Georgia,serif;--bf:Figtree,system-ui,sans-serif}
+[dir=rtl]{--hf:Amiri,serif;--bf:"IBM Plex Sans Arabic",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--vel);color:var(--peach);font:17px/1.7 var(--bf);overflow-x:clip}
+a{color:inherit}:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+h1,h2{font-family:var(--hf);font-weight:400;line-height:1.2;color:var(--cream);text-wrap:balance}
+[dir=rtl] h1,[dir=rtl] h2{font-weight:700;line-height:1.4}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:860px;margin:0 auto;padding:14px max(5vw,16px)}
+.brand{font:400 26px var(--hf);color:var(--cream);text-decoration:none;min-height:44px;display:inline-flex;align-items:center;gap:8px}
+.brand span{font-family:Amiri,serif;font-weight:700}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:999px;background:var(--peach);color:var(--ink);font-weight:600;text-decoration:none;white-space:nowrap}
+.btn:hover{background:#fff}
+.crumbs ol{list-style:none;display:flex;flex-wrap:wrap;gap:6px;max-width:860px;margin:0 auto;padding:0 max(5vw,16px);font-size:14px;opacity:.8}
+.crumbs li+li::before{content:"›";margin-inline-end:6px}[dir=rtl] .crumbs li+li::before{content:"‹"}
+.crumbs a{display:inline-block;min-height:24px}
+.guide{max-width:860px;margin:0 auto;padding:12px max(5vw,16px) 40px}
+.guide h1{font-size:clamp(30px,5vw,46px);margin:10px 0}
+.guide h2{font-size:clamp(22px,3vw,28px);margin:34px 0 8px}
+.lead{font-size:19px;opacity:.95}
+.list{padding-inline-start:20px}.list li{margin:6px 0}.list b{color:var(--cream)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:16px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:10px 14px;text-align:start;vertical-align:top;border-bottom:1px solid var(--line)}
+thead th{color:var(--cream);font-weight:600}tbody th{color:var(--cream);font-weight:600;white-space:nowrap}
+tr:last-child>*{border-bottom:0}
+.try{display:grid;gap:6px;max-width:360px;margin:18px 0}
+.in{min-height:52px;padding:8px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.2);color:var(--cream);font:26px Amiri,serif;text-align:right}
+.fonts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.font{margin:0;border:1px solid var(--line);border-radius:18px;padding:14px;text-align:center;background:rgba(0,0,0,.14)}
+.gp{font-size:clamp(40px,8vw,64px);line-height:1.5;color:var(--cream);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.font figcaption{font-size:14px;opacity:.8}
+.cta{margin:36px 0 0}
+footer{max-width:860px;margin:0 auto;padding:24px max(5vw,16px) 48px;border-top:1px solid var(--line);font-size:15px}
+footer h2{font-size:20px;margin:0 0 6px}
+footer ul{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-wrap:wrap;gap:4px 18px}
+footer a{display:inline-flex;align-items:center;min-height:44px}
+.langs a[aria-current]{color:var(--cream);font-weight:600}
+@media(max-width:560px){.fonts{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}

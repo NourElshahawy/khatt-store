@@ -8,16 +8,23 @@
 - The customer approves a drawing of the pendant before it is cut, and can track the order online.
 
 ## Pages
-- [Store and order form](https://khatt-store-sigma.vercel.app/)
-- [العربية](https://khatt-store-sigma.vercel.app/ar)
-- [Français](https://khatt-store-sigma.vercel.app/fr)
-- [Español](https://khatt-store-sigma.vercel.app/es)
-- [Deutsch](https://khatt-store-sigma.vercel.app/de)
-- [Türkçe](https://khatt-store-sigma.vercel.app/tr)
-- [Bahasa Indonesia](https://khatt-store-sigma.vercel.app/id)
-- [Bahasa Melayu](https://khatt-store-sigma.vercel.app/ms)
-- [اردو](https://khatt-store-sigma.vercel.app/ur)
-- [Nederlands](https://khatt-store-sigma.vercel.app/nl)
+- [Store and order form](https://khatt-store.pages.dev/)
+- [العربية](https://khatt-store.pages.dev/ar)
+- [Français](https://khatt-store.pages.dev/fr)
+- [Español](https://khatt-store.pages.dev/es)
+- [Deutsch](https://khatt-store.pages.dev/de)
+- [Türkçe](https://khatt-store.pages.dev/tr)
+- [Bahasa Indonesia](https://khatt-store.pages.dev/id)
+- [Bahasa Melayu](https://khatt-store.pages.dev/ms)
+- [اردو](https://khatt-store.pages.dev/ur)
+- [Nederlands](https://khatt-store.pages.dev/nl)
+
+## Guides
+- [Chain length guide: 40, 45 or 50 cm](https://khatt-store.pages.dev/guide/chain-length): Every Khatt Arabic name necklace comes on the chain length you choose when you order: 40, 45 or 50 cm.
+- [Arabic fonts for your name: Ruqaa, Kufi, Naskh and Bold](https://khatt-store.pages.dev/guide/arabic-fonts): Type a name and see it in the four Arabic lettering styles we cut by hand in 925 sterling silver.
+- [Caring for your 925 sterling silver name necklace](https://khatt-store.pages.dev/guide/silver-care): What to expect from sterling silver over time, and how your piece arrives.
+- [Shipping, delivery time and customs](https://khatt-store.pages.dev/shipping): Where we ship, what shipping costs in each region, how long it takes and what to know about customs.
+The guides are in all 10 languages at the same path under the language code, for example https://khatt-store.pages.dev/ar/guide/chain-length or https://khatt-store.pages.dev/fr/shipping.
 
 ## FAQ
 - Why do I have to wait? Every pendant is cut after you order, in small drops. That keeps prices low and means no piece sits unsold.

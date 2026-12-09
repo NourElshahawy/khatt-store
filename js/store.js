@@ -52,6 +52,7 @@ function fillCountries(){
 function render(){
   document.documentElement.lang=st.lang;document.documentElement.dir=rtl()?'rtl':'ltr';$('langCur').textContent=K.langs.find(l=>l.c===st.lang).n;$('langList').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.l===st.lang)));fillCountries();
   document.querySelectorAll('[data-t]').forEach(el=>{el.textContent=tr(el.dataset.t)});
+  document.querySelectorAll('a[data-g]').forEach(a=>a.setAttribute('href',(st.lang==='en'?'':'/'+st.lang)+'/'+a.dataset.g));
   $('sugs').innerHTML=SUGS.map(s=>`<button type="button" data-s="${s}">${s}</button>`).join('');
   $('fonts').innerHTML=FONTS.map(f=>`<button type="button" class="opt" data-f="${f.id}" aria-pressed="${f.id===st.font}"><span class="big" style="font-family:${f.f.replace(/"/g,"'")};font-weight:${f.w}"></span><small>${fname(f)}</small></button>`).join('');
   if(!onMetals().some(m=>m.id===st.metal))st.metal=onMetals()[0].id;
