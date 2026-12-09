@@ -38,6 +38,8 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex' } });
 const fail = (status, error, extra) => json({ error, ...extra }, status);
 const len = s => [...s].length;
+// ٠١٢ (Arabic) and ۰۱۲ (Urdu/Persian) digits count as 0-9 in phone numbers and postcodes
+export const latinDigits = s => s.replace(/[\u0660-\u0669\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) & 15));
 
 /** Trim, normalise and check every field. Returns {row} or {field}. */
 export function validate(b) {
@@ -48,6 +50,7 @@ export function validate(b) {
     if (typeof v !== 'string') return { field: k };
     v = v.normalize('NFC').replace(/\r\n?/g, '\n').trim();
     if (!multi) v = v.replace(/\s+/g, ' ');
+    if (k === 'phone' || k === 'postal_code') v = latinDigits(v);
     if (BAD_CHARS.test(v) || (!multi && v.includes('\n'))) return { field: k };
     if (!v) { if (required) return { field: k }; row[k] = null; continue; }
     if (len(v) < min || len(v) > max) return { field: k };

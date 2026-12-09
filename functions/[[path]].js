@@ -4,7 +4,8 @@
 const PRIVATE = /^\/(?:(?:tests|migrations|functions|docs|scripts|node_modules)(?:\/|$)|(?:build\.py|schema\.sql|README\.md)$|\.(?!well-known\/))/i;
 
 export const onRequest = ctx => {
-  const path = decodeURIComponent(new URL(ctx.request.url).pathname);
+  let path = new URL(ctx.request.url).pathname;
+  try { path = decodeURIComponent(path); } catch (e) { return new Response('Bad request', { status: 400 }); }
   if (PRIVATE.test(path)) return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', 'x-robots-tag': 'noindex', 'cache-control': 'no-store' } });
   return ctx.next();
 };

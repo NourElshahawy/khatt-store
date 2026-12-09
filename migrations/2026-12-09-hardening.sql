@@ -76,6 +76,8 @@ begin
   new.order_no   := nextval('reservations_order_no_seq');  -- the browser never picks it
   new.created_at := now();                                  -- nor the time (rate limit and duplicate window rely on it)
   new.drop_name  := coalesce(nullif(s->>'dropName', ''), 'drop-01');
+  -- a referral code from a ?ref= link: keep it only if it looks like one, never refuse the order for it
+  if new.referred_by is not null and new.referred_by !~ '^[a-z0-9]{1,16}$' then new.referred_by := null; end if;
 
   if new.client_order_id is not null and exists (select 1 from reservations where client_order_id = new.client_order_id) then
     raise exception 'duplicate_client_order' using errcode = '23505';

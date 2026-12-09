@@ -70,6 +70,7 @@ export function makeFakeRest(db, { now = () => Date.now(), onChange = () => {}, 
     // reservation_guard()
     r.created_at = iso(t);
     r.drop_name = s.dropName || 'drop-01';
+    if (r.referred_by != null && !/^[a-z0-9]{1,16}$/.test(r.referred_by)) r.referred_by = null;
     if (r.client_order_id && db.reservations.some(x => x.client_order_id === r.client_order_id))
       return pgError(409, '23505', 'duplicate_client_order');
     const dupSince = iso(t - 15 * 60e3);

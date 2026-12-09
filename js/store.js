@@ -142,6 +142,8 @@ const okMail=v=>/^\S+@\S+\.\S+$/.test(v);
 const code=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';crypto.getRandomValues(new Uint8Array(7)).forEach(n=>s+=a[n%a.length]);return s};
 function fail(msg,el){$('er').textContent=msg;if(!el)return;el.focus({preventScroll:true});el.scrollIntoView({behavior:'smooth',block:'center'})}
 const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}},del:k=>{try{sessionStorage.removeItem(k)}catch(e){}}};
+// ٠١٢ (Arabic) and ۰۱۲ (Urdu/Persian) digits count as 0-9 in phone numbers and postcodes
+const latinDigits=s=>s.replace(/[\u0660-\u0669\u06F0-\u06F9]/g,d=>String(d.charCodeAt(0)&15));
 const orderNo=n=>n?'KH-'+String(n).padStart(4,'0'):'';
 
 // one id per order form session: a retry or a refresh mid-submit returns the same order instead of a second one
@@ -176,7 +178,8 @@ function showDone(d,mail,name){
   if(d.duplicate)$('okTxt').textContent=tr('dupT');
   else $('okTxt').textContent=(S.depositUrl?tr('payNote',{dep:money(dep)})+' ':'')+tr('okT',{email:mail,name});
   if(S.depositUrl&&!d.duplicate){$('payBtn').href=payLink(S.depositUrl,dep);$('payBtn').textContent=tr('pay',{dep:money(dep)});$('payBtn').removeAttribute('data-t');$('payBtn').hidden=false}
-  $('f').hidden=true;document.body.classList.add('ordered');$('bar').classList.remove('show');renderRanks();
+  $('f').hidden=true;$('done').hidden=false;document.body.classList.add('ordered');$('bar').classList.remove('show');renderRanks();
+  if(!(d.ref&&d.view_token))$('trackBtn').hidden=true; // not this visitor's order to track
   $('done').scrollIntoView({behavior:'smooth',block:'start'});
 }
 
@@ -184,7 +187,7 @@ let sending=false;
 $('f').addEventListener('submit',async e=>{
   e.preventDefault();if(sending)return;
   const v=id=>$(id).value.trim();
-  const ar=v('nm'),en=v('fe'),mail=v('fmail'),c=v('fc'),full=v('fn'),phone=v('fp'),city=v('fcity'),addr=v('faddr'),zip=v('fzip');
+  const ar=v('nm'),en=v('fe'),mail=v('fmail'),c=v('fc'),full=v('fn'),phone=latinDigits(v('fp')),city=v('fcity'),addr=v('faddr'),zip=latinDigits(v('fzip'));
   if(!ar&&!en){$('noar').open=true;return fail(tr('e1'),$('nm'))}
   if(full.length<3)return fail(tr('e5'),$('fn'));
   if(!okMail(mail))return fail(tr('e3'),$('fmail'));

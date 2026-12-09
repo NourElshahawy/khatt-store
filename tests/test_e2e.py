@@ -718,3 +718,28 @@ def test_indexnow_key_file_is_served():
     key = out.decode("utf-8")
     assert re.fullmatch(r"[0-9a-f]{32}", key)
     assert (ROOT / f"{key}.txt").read_text(encoding="utf-8").strip() == key
+
+
+def test_a_duplicate_from_someone_without_the_phone_number_shows_no_tracking_link(page_factory):
+    o = make_order(order_no=5, created_at=now_iso(2), phone="+46 70 999 9999", name_en=None)
+    pg = page_factory(seed([o]))
+    pg.evaluate("1")
+    open_store(pg)
+    pg.evaluate("localStorage.setItem('khatt_me','oldref1');localStorage.setItem('khatt_track',JSON.stringify({o:'oldref1',t:'x'.repeat(32)}))")
+    fill_order(pg)
+    pg.click("#fsub")
+    expect(pg.locator("#done")).to_be_visible()
+    expect(pg.locator("#okTxt")).to_contain_text("already registered")
+    expect(pg.locator("#okNo")).to_have_text("Order number: KH-0005")
+    expect(pg.locator("#trackBtn")).to_be_hidden()
+    assert len(db_rows(pg)) == 1
+
+
+def test_phone_typed_in_arabic_digits_is_accepted(page_factory):
+    pg = page_factory()
+    pg.goto(f"{BASE}/ar.html")
+    pg.wait_for_timeout(300)
+    fill_order(pg, country="EG", fp="٠١٠٠ ١٢٣ ٤٥٦٧", fcity="القاهرة", faddr="شارع التحرير 10")
+    pg.click("#fsub")
+    expect(pg.locator("#done")).to_be_visible()
+    assert db_rows(pg)[0]["phone"] == "0100 123 4567"

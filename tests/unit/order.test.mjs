@@ -234,3 +234,28 @@ test('the service key is sent as apikey and never echoed back', async () => {
   assert.ok(rest.length >= 3);
   assert.ok(rest.every(c => c.headers.apikey === 'sb_secret_test' && !c.headers.authorization));
 });
+
+test('Arabic-Indic and Urdu digits in the phone number are read as 0-9', async () => {
+  const { db, send } = setup();
+  const r = await send(body({ phone: '+٢٠ ١٠٠ ١٢٣ ٤٥٦٧', postal_code: '۱۱۵۱۱' }));
+  assert.equal(r.status, 201);
+  assert.deepEqual([db.reservations[0].phone, db.reservations[0].postal_code], ['+20 100 123 4567', '11511']);
+});
+
+test('a referral code that does not look like one is dropped by the database, not refused', async () => {
+  const db = { reservations: [], site_settings: [] };
+  const f = makeFakeRest(db);
+  const row = { ...validate(body()).row, referred_by: 'IG_Story!', ref_code: 'abcdefg', view_token: 'v'.repeat(32) };
+  const res = await f('https://x.supabase.co/rest/v1/reservations', { method: 'POST', body: JSON.stringify(row) });
+  assert.equal(res.status, 201);
+  assert.equal(db.reservations[0].referred_by, null);
+});
+
+test('private files are hidden and a broken %-escape is refused, not crashed on', async () => {
+  const { onRequest } = await import('../../functions/[[path]].js');
+  const go = p => onRequest({ request: new Request('https://khatt-store.pages.dev' + p), next: () => new Response('ok') });
+  assert.equal((await go('/tests/%E0%A4%A')).status, 400);
+  assert.equal((await go('/schema.sql')).status, 404);
+  assert.equal((await go('/%2emcp.json')).status, 404);
+  assert.equal((await go('/guide/silver-care')).status, 200);
+});
