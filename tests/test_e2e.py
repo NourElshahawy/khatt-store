@@ -55,10 +55,13 @@ def make_order(**over):
     return o
 
 
-def seed(orders=(), session=False, settings=None, admins=("owner@example.com",)):
+def seed(orders=(), session=False, settings=None, admins=("owner@example.com",), aal="aal2", factors=None):
+    """session=True: a signed-in admin. aal='aal2' with a verified authenticator by default."""
+    if factors is None:
+        factors = [{"id": "f1", "factor_type": "totp", "status": "verified"}] if aal == "aal2" else []
     return {"reservations": list(orders), "site_content": [], "site_settings": [{"id": 1, "data": settings}] if settings else [],
-            "session": {"user": {"email": "owner@example.com"}} if session else None,
-            "nextId": 100, "uploads": [], "admins": list(admins)}
+            "session": {"user": {"email": "owner@example.com"}, "aal": aal} if session else None,
+            "factors": factors, "nextId": 100, "uploads": [], "admins": list(admins)}
 
 
 @pytest.fixture
@@ -596,3 +599,43 @@ def test_order_number_on_tracking_page_admin_card_and_every_email(page_factory):
             m = pg.evaluate(f"window.__mailTpl&&window.__mailTpl('{kind}',Object.assign({{}},{json.dumps(o)},{{lang:'{lang}'}}))")
             assert m, "mailTpl not exposed for tests"
             assert "KH-0007" in m["su"] and "KH-0007" in m["body"], (kind, lang)
+
+
+# ---------- dashboard: second factor ----------
+def test_dashboard_asks_for_the_authenticator_code_after_the_magic_link(page_factory):
+    pg = page_factory(seed([make_order()], session=True, aal="aal1", factors=[{"id": "f1", "factor_type": "totp", "status": "verified"}]))
+    pg.goto(f"{BASE}/admin.html")
+    expect(pg.locator("#mfa")).to_be_visible()
+    expect(pg.locator("#mfaAsk")).to_be_visible()
+    expect(pg.locator("#mfaLater")).to_be_hidden()
+    expect(pg.locator("#app")).to_be_hidden()
+    pg.fill("#mfaCode", "000000")
+    pg.click("#mfaBtn")
+    expect(pg.locator("#mfaMsg")).to_contain_text("غلط")
+    expect(pg.locator("#app")).to_be_hidden()
+    pg.fill("#mfaCode", "123456")
+    pg.click("#mfaBtn")
+    expect(pg.locator("#app")).to_be_visible()
+    assert pg.errors == []
+
+
+def test_dashboard_enrols_an_authenticator_with_a_qr_code(page_factory):
+    pg = page_factory(seed(session=True, aal="aal1"))
+    pg.goto(f"{BASE}/admin.html")
+    expect(pg.locator("#mfaEnrol")).to_be_visible()
+    assert pg.get_attribute("#mfaQr", "src").startswith("data:image/svg+xml")
+    expect(pg.locator("#mfaSecret")).to_have_text("JBSWY3DPEHPK3PXP")
+    pg.fill("#mfaCode", "123456")
+    pg.click("#mfaBtn")
+    expect(pg.locator("#app")).to_be_visible()
+    db = pg.evaluate("JSON.parse(localStorage.getItem('__fakedb'))")
+    assert db["factors"][0]["status"] == "verified" and db["session"]["aal"] == "aal2"
+
+
+def test_an_abandoned_enrolment_is_replaced_and_later_still_opens(page_factory):
+    pg = page_factory(seed(session=True, aal="aal1", factors=[{"id": "old", "factor_type": "totp", "status": "unverified"}]))
+    pg.goto(f"{BASE}/admin.html")
+    expect(pg.locator("#mfaEnrol")).to_be_visible()
+    assert [f["id"] for f in pg.evaluate("JSON.parse(localStorage.getItem('__fakedb')).factors")] != ["old"]
+    pg.click("#mfaLater")
+    expect(pg.locator("#app")).to_be_visible()

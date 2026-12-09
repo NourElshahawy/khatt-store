@@ -75,6 +75,21 @@ main{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px) 120px}
   <button class="btn" type="submit" id="lgBtn">ابعتلي لينك الدخول</button>
 </form>
 
+<form class="login" id="mfa" hidden novalidate>
+  <h2 style="color:var(--vel)" id="mfaH">تأكيد الدخول</h2>
+  <div id="mfaEnrol" hidden>
+    <p class="hint" style="margin:0">خطوة أمان مرة واحدة: امسح الكود ده بتطبيق مصادقة (Google Authenticator أو Microsoft Authenticator أو 1Password)، وبعدين اكتب الرقم اللي بيظهر في التطبيق.</p>
+    <img id="mfaQr" alt="كود QR لتطبيق المصادقة" width="200" height="200" style="display:block;margin:8px auto;background:#fff;border-radius:12px">
+    <p class="hint" style="margin:0">مش قادر تمسح؟ اكتب المفتاح ده في التطبيق: <code id="mfaSecret" dir="ltr" style="overflow-wrap:anywhere"></code></p>
+  </div>
+  <p class="hint" id="mfaAsk" style="margin:0" hidden>افتح تطبيق المصادقة واكتب الرقم اللي من 6 أرقام.</p>
+  <label>الكود<input class="in" id="mfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr"></label>
+  <div class="msg" id="mfaMsg" role="alert"></div>
+  <button class="btn" type="submit" id="mfaBtn">تأكيد</button>
+  <button class="btn sec" type="button" id="mfaLater" hidden>بعدين — ادخل دلوقتي من غير التطبيق</button>
+  <button class="btn sec" type="button" id="mfaOut">خروج</button>
+</form>
+
 <div id="app" hidden>
 <nav class="tabs" role="tablist">
   <button class="tab" role="tab" data-v="content" aria-selected="true">المحتوى واللغات</button>

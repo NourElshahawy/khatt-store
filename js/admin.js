@@ -265,10 +265,10 @@ async function boot(){
   $('demoBar').hidden=true;$('mode').textContent='متصل';
   await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
   sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY);
-  sb.auth.onAuthStateChange((ev,session)=>{if(session)start()});
+  sb.auth.onAuthStateChange((ev,session)=>{if(session)setTimeout(gate,0)}); // no awaits inside the auth callback
   if(/error_code=otp_expired/.test(location.hash)){$('lgMsg').textContent='اللينك ده اتستخدم قبل كده أو انتهى — اطلب لينك جديد.';history.replaceState(null,'',location.pathname)}
   const {data}=await sb.auth.getSession();
-  if(data.session)start();else $('login').hidden=false;
+  if(data.session)gate();else $('login').hidden=false;
 }
 $('login').addEventListener('submit',async e=>{e.preventDefault();$('lgMsg').textContent='';
   const mail=$('lgMail').value.trim();if(!/^\S+@\S+\.\S+$/.test(mail)){$('lgMsg').textContent='اكتب إيميلك.';return}
@@ -278,5 +278,43 @@ $('login').addEventListener('submit',async e=>{e.preventDefault();$('lgMsg').tex
   if(error){$('lgMsg').style.color='var(--bad)';$('lgMsg').textContent=error.status===429?'اتبعت لينكات كتير الساعة دي (الحد المجاني إيميلين في الساعة) — استخدم آخر لينك وصلك، أو جرّب بعد شوية.':'الإيميل ده مش مسجّل كأدمن.';return}
   $('lgMsg').style.color='var(--ok)';$('lgMsg').textContent='بعتنا اللينك — افتح الإيميل من نفس الجهاز واضغط عليه.'});
 $('logout').addEventListener('click',async()=>{await sb.auth.signOut();location.reload()});
+
+// ---------- second factor (authenticator app, TOTP) ----------
+// After the magic link the session is aal1. With a verified factor we ask for the 6-digit code (aal2).
+// Without one we show the enrolment QR. The database asks for aal2 only after the owner has enrolled
+// (migrations/2026-12-09-hardening-admin-aal2.sql); until then "later" still opens the dashboard.
+let gating=false,mfaFactor=null;
+async function gate(){
+  if(started||gating)return;gating=true;
+  try{
+    const {data:aal}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if(aal&&aal.currentLevel==='aal2')return start();
+    const {data:f,error}=await sb.auth.mfa.listFactors();
+    if(error)throw error;
+    const ok=(f.totp||[]).filter(x=>x.status==='verified');
+    $('login').hidden=true;$('mfa').hidden=false;$('mfaMsg').textContent='';$('mfaCode').value='';
+    if(ok.length){mfaFactor=ok[0].id;$('mfaAsk').hidden=false;$('mfaEnrol').hidden=true;$('mfaLater').hidden=true;$('mfaH').textContent='اكتب كود التطبيق'}
+    else await enrol((f.all||[]).filter(x=>x.factor_type==='totp'&&x.status!=='verified'));
+    $('mfaCode').focus();
+  }catch(e){$('mfa').hidden=false;$('mfaLater').hidden=false;$('mfaMsg').textContent='مقدرتش أجهّز تطبيق المصادقة: '+(e.message||e)}
+  finally{gating=false}
+}
+async function enrol(stale){
+  for(const x of stale)await sb.auth.mfa.unenroll({factorId:x.id}); // a QR that was never confirmed
+  const {data,error}=await sb.auth.mfa.enroll({factorType:'totp',friendlyName:'Khatt '+new Date().toISOString().slice(0,16)});
+  if(error)throw error;
+  mfaFactor=data.id;$('mfaQr').src=data.totp.qr_code;$('mfaSecret').textContent=data.totp.secret;
+  $('mfaEnrol').hidden=false;$('mfaAsk').hidden=true;$('mfaLater').hidden=false;$('mfaH').textContent='فعّل تطبيق المصادقة';
+}
+$('mfa').addEventListener('submit',async e=>{e.preventDefault();
+  const code=$('mfaCode').value.replace(/\s/g,'');if(!/^\d{6}$/.test(code)){$('mfaMsg').textContent='اكتب الرقم اللي من 6 أرقام.';return}
+  $('mfaBtn').disabled=true;
+  const {error}=await sb.auth.mfa.challengeAndVerify({factorId:mfaFactor,code});
+  $('mfaBtn').disabled=false;
+  if(error){$('mfaMsg').textContent='الكود غلط أو انتهى — استنى الرقم الجديد في التطبيق وجرّب تاني.';$('mfaCode').select();return}
+  $('mfa').hidden=true;gate();
+});
+$('mfaLater').addEventListener('click',()=>{$('mfa').hidden=true;start()});
+$('mfaOut').addEventListener('click',async()=>{await sb.auth.signOut();location.reload()});
 boot().catch(()=>{$('demoBar').hidden=false;$('demoBar').textContent='مقدرتش أتصل بـ Supabase — راجع الرابط والمفتاح في content.js.'});
 }

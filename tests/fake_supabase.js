@@ -81,12 +81,33 @@
         approval_token: ['drawing_sent', 'changes_requested'].includes(r.status) ? r.approval_token : null };
     }
   };
+  const authCbs = [];
   const client = {
     from: t => new Q(t),
     rpc: async (n, a) => { window.__rpcCalls = (window.__rpcCalls || []).concat(n); const f = RPC[n]; return f ? { data: f(a || {}), error: null } : { data: null, error: { message: 'no function ' + n } } },
     auth: {
       getSession: async () => ({ data: { session: db.session } }),
-      onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+      onAuthStateChange: cb => { authCbs.push(cb); return { data: { subscription: { unsubscribe() {} } } } },
+      // MFA (TOTP): the fake accepts the code 123456
+      mfa: {
+        getAuthenticatorAssuranceLevel: async () => ({ data: { currentLevel: (db.session && db.session.aal) || 'aal1',
+          nextLevel: (db.factors || []).some(f => f.status === 'verified') ? 'aal2' : 'aal1' }, error: null }),
+        listFactors: async () => ({ data: { all: clone(db.factors || []), totp: clone((db.factors || []).filter(f => f.status === 'verified')) }, error: null }),
+        enroll: async ({ factorType }) => {
+          if ((db.factors || []).some(f => f.status === 'unverified')) return { data: null, error: { message: 'A factor with the friendly name already exists' } };
+          const f = { id: 'f' + Date.now(), factor_type: factorType, status: 'unverified' };
+          db.factors = (db.factors || []).concat(f); persist();
+          return { data: { id: f.id, type: 'totp', totp: { qr_code: 'data:image/svg+xml;utf-8,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>', secret: 'JBSWY3DPEHPK3PXP', uri: 'otpauth://totp/Khatt' } }, error: null };
+        },
+        unenroll: async ({ factorId }) => { db.factors = (db.factors || []).filter(f => f.id !== factorId); persist(); return { data: { id: factorId }, error: null } },
+        challengeAndVerify: async ({ factorId, code }) => {
+          const f = (db.factors || []).find(x => x.id === factorId);
+          if (!f || code !== '123456') return { data: null, error: { message: 'Invalid TOTP code entered' } };
+          f.status = 'verified'; db.session.aal = 'aal2'; persist();
+          authCbs.forEach(cb => cb('MFA_CHALLENGE_VERIFIED', db.session));
+          return { data: {}, error: null };
+        }
+      },
       signInWithOtp: async ({ email }) => (db.admins || []).includes(email) ? { error: null } : { error: { message: 'Signups not allowed for otp', status: 422 } },
       signOut: async () => { db.session = null; persist(); return { error: null } }
     },
