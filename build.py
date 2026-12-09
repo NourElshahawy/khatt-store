@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).parent
 K = json.loads(subprocess.check_output(
     ['node', '-e', "global.window={};require('./content.js');process.stdout.write(JSON.stringify(window.KHATT))"],
-    cwd=ROOT))
+    cwd=ROOT).decode('utf-8'))
 S, T, LANGS = K['settings'], K['t'], K['langs']
 SITE = S['site'].rstrip('/')
 CUR = S.get('currency', '$')
@@ -85,23 +85,23 @@ def page(src, c):
 
 
 def main():
-    src = (ROOT / 'index.html').read_text()
+    src = (ROOT / 'index.html').read_text(encoding='utf-8')
     if '<!--seo-->' not in src:   # first run: swap the old hand-written head tags for the generated block
         src = re.sub(r'<title>.*?</title>\s*', '', src, count=1)
         src = re.sub(r'<meta (name="description"|property="og:[a-z]+")[^>]*>\s*', '', src)
         src = src.replace('<head>', '<head>\n<!--seo--><!--/seo-->', 1)
     for c in CODES:
-        (ROOT / ('index.html' if c == 'en' else f'{c}.html')).write_text(page(src, c))
+        (ROOT / ('index.html' if c == 'en' else f'{c}.html')).write_text(page(src, c), encoding='utf-8', newline='\n')
     (ROOT / 'robots.txt').write_text(
         'User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /approve\nDisallow: /track\n\n'
-        f'Sitemap: {SITE}/sitemap.xml\n')
+        f'Sitemap: {SITE}/sitemap.xml\n', encoding='utf-8', newline='\n')
     urls = ''.join(
         f'<url><loc>{url(c)}</loc>' + ''.join(
             f'<xhtml:link rel="alternate" hreflang="{l}" href="{url(l)}"/>' for l in CODES) + '</url>'
         for c in CODES)
     (ROOT / 'sitemap.xml').write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
-        f'xmlns:xhtml="http://www.w3.org/1999/xhtml">{urls}</urlset>\n')
+        f'xmlns:xhtml="http://www.w3.org/1999/xhtml">{urls}</urlset>\n', encoding='utf-8', newline='\n')
     faq = '\n'.join(f"- {strip(t('en', f'q{i}'))} {strip(t('en', f'a{i}'))}"
                     for i in range(1, 10) if T['en'].get(f'q{i}') and t('en', f'a{i}'))
     (ROOT / 'llms.txt').write_text(f"""# Khatt (خط)
@@ -115,7 +115,7 @@ def main():
 
 ## Pages
 - [Store and order form]({url('en')})
-""" + ''.join(f"- [{l['n']}]({url(l['c'])})\n" for l in LANGS if l['c'] != 'en') + f"\n## FAQ\n{faq}\n")
+""" + ''.join(f"- [{l['n']}]({url(l['c'])})\n" for l in LANGS if l['c'] != 'en') + f"\n## FAQ\n{faq}\n", encoding='utf-8', newline='\n')
     print('built', len(CODES), 'pages + robots.txt, sitemap.xml, llms.txt')
 
 

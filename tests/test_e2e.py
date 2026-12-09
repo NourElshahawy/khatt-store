@@ -1,3 +1,4 @@
+import sys
 """End-to-end tests for the Khatt store, dashboard, approval and tracking pages.
 
 Runs offline: the site is served from the repo folder and supabase-js is replaced by
@@ -367,10 +368,10 @@ def test_dashboard_suggests_half_then_the_rest(page_factory):
 def test_prerendered_pages_are_fresh_and_readable_without_js():
     import re, json, subprocess, pathlib
     root = pathlib.Path(__file__).parent.parent
-    before = {p.name: p.read_text() for p in root.glob('*.html')}
-    subprocess.run(['python3', 'build.py'], cwd=root, check=True, capture_output=True)
-    after = {p.name: p.read_text() for p in root.glob('*.html')}
-    assert before == after, "run python3 build.py after editing index.html or content.js"
+    before = {p.name: p.read_text(encoding='utf-8') for p in root.glob('*.html')}
+    subprocess.run([sys.executable, 'build.py'], cwd=root, check=True, capture_output=True)
+    after = {p.name: p.read_text(encoding='utf-8') for p in root.glob('*.html')}
+    assert before == after, "run python build.py after editing index.html or content.js"
     for f in ['index.html', 'ar.html', 'fr.html']:
         s = after[f]
         h1 = re.search(r'<h1[^>]*>([^<]+)</h1>', s).group(1)
