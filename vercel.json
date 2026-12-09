@@ -1,6 +1,5 @@
 {
-  "cleanUrls": true,
-  "headers": [
-    { "source": "/admin", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] }
+  "redirects": [
+    { "source": "/:path*", "destination": "https://khatt-store.pages.dev/:path*", "permanent": true }
   ]
 }

@@ -65,3 +65,12 @@
 .foot :focus-visible{outline:2px solid var(--c-wine);outline-offset:2px}
 @media(max-width:900px){.fin{grid-template-columns:repeat(3,minmax(0,1fr))}.fbrand{grid-column:1/-1}}
 @media(max-width:600px){.fin{grid-template-columns:minmax(0,1fr);gap:22px}.fbot{flex-direction:column;align-items:flex-start}}
+
+/* page scrollbar: thin, wine thumb on paper, rounded. Looks only: scrolling itself is unchanged.
+   Firefox and Chrome 121+ use scrollbar-color/-width; Safari and older Chrome use the ::-webkit-scrollbar rules. */
+html{scrollbar-width:thin;scrollbar-color:#6e1c24 #efe5d6}
+html::-webkit-scrollbar{width:10px;height:10px}
+html::-webkit-scrollbar-track{background:#efe5d6}
+html::-webkit-scrollbar-thumb{background:#6e1c24;border:2px solid #efe5d6;border-radius:999px}
+html::-webkit-scrollbar-thumb:hover{background:#56131a}
+html::-webkit-scrollbar-corner{background:#efe5d6}

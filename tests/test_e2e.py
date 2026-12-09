@@ -450,8 +450,9 @@ def test_tracking_page_footer_is_translated_and_keeps_the_order_link(page_factor
     assert pg.get_attribute(".flang a[data-lang=ar]", "aria-current") == "true"
     assert pg.get_attribute(".foot a[data-g='guide/chain-length']", "href") == "/ar/guide/chain-length"
     pg.click(".flang a[data-lang=fr]")
+    expect(pg.locator("html")).to_have_attribute("lang", "fr")   # the chosen language wins over the order's (wait: set once the order loads)
+    expect(pg.locator(".flang a[data-lang=fr]")).to_have_attribute("aria-current", "true")
     expect(pg.locator("#fcG")).to_have_text("Guides")
-    assert pg.evaluate("document.documentElement.lang") == "fr"   # the chosen language wins over the order's
 
 
 def test_approval_page_shows_the_drawing_and_the_pendant(page_factory):
