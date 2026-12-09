@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "description": "Functions run only for the order API and for repo paths that must not be served as files.",
+  "include": ["/api/*", "/tests/*", "/migrations/*", "/functions/*", "/docs/*", "/scripts/*", "/build.py", "/schema.sql", "/README.md", "/.*"],
+  "exclude": []
+}

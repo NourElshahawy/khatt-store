@@ -35,7 +35,7 @@ const TEXT = {
 };
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
-  status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+  status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex' } });
 const fail = (status, error, extra) => json({ error, ...extra }, status);
 const len = s => [...s].length;
 

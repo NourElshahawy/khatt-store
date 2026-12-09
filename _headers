@@ -1,0 +1,22 @@
+# Cloudflare Pages response headers for static files (functions/api/* set their own).
+# Scripts come only from this site, jsDelivr (supabase-js) and Cloudflare Turnstile: no inline code.
+# JSON-LD blocks stay inline; they are data, not code, so script-src does not apply to them.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://rdfgvdsfkxywlzsjywnr.supabase.co; connect-src 'self' https://rdfgvdsfkxywlzsjywnr.supabase.co wss://rdfgvdsfkxywlzsjywnr.supabase.co; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; form-action 'self'; base-uri 'self'
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/admin
+  X-Robots-Tag: noindex
+/admin.html
+  X-Robots-Tag: noindex
+/approve
+  X-Robots-Tag: noindex
+/approve.html
+  X-Robots-Tag: noindex
+/track
+  X-Robots-Tag: noindex
+/track.html
+  X-Robots-Tag: noindex
