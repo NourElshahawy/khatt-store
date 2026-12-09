@@ -4,7 +4,7 @@ window.KHATT={
  "config": {
   "SUPABASE_URL": "https://rdfgvdsfkxywlzsjywnr.supabase.co",
   "SUPABASE_ANON_KEY": "sb_publishable_eNi4NO8ouHZ70tawhbbZOQ_bowaabgr",
-  "TURNSTILE_SITE_KEY": "1x00000000000000000000AA"
+  "TURNSTILE_SITE_KEY": "0x4AAAAAAGnWi0-WnStgsFxq"
  },
  "langs": [
   {

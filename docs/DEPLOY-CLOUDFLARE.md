@@ -54,7 +54,7 @@ If a secret is missing, `/api/order` answers `500 server_error` and logs which n
 | Widget name | `khatt-order` |
 | Hostnames | `khatt-store.pages.dev` (also covers preview subdomains such as `cloudflare-migration.khatt-store.pages.dev`); later the custom domain |
 | Widget mode | **Managed** (the page renders it `interaction-only`, so most visitors never see it) |
-| Site key | public: `config.TURNSTILE_SITE_KEY` in `content.js` (TODO: replace Cloudflare's test key `1x00000000000000000000AA`) |
+| Site key | public: `config.TURNSTILE_SITE_KEY` in `content.js` |
 | Secret key | `TURNSTILE_SECRET` (above) |
 
 The store loads Turnstile only when the visitor reaches step 5. The function checks the token, the action (`order`) and the hostname.
