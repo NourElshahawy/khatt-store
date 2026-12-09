@@ -27,7 +27,7 @@ function show(d){
   <dl class="money"><dt id="lT"></dt><dd id="vT"></dd><dt id="lP"></dt><dd id="vP"></dd><dt id="lD"></dt><dd id="due"></dd></dl>
   <div id="acts" style="display:grid;gap:10px"></div>`;
   $('card').querySelector('h1').textContent=t('h');
-  $('nm').textContent=d.name_ar||d.name_en||'';$('meta').textContent=`${metal} · ${d.chain} cm`;$('when').textContent=t('placed').replace('{d}',when);
+  $('nm').textContent=d.name_ar||d.name_en||'';$('meta').textContent=`${d.order_no?'KH-'+String(d.order_no).padStart(4,'0')+' · ':''}${metal} · ${d.chain} cm`;$('when').textContent=t('placed').replace('{d}',when);
   if(d.status==='cancelled'){$('steps').outerHTML='<p class="mute" id="steps"></p>';$('steps').textContent=t('cancel')}
   else $('steps').innerHTML=t('st').map((s,i)=>`<li class="step ${i<cur||d.status==='delivered'?'done':i===cur?'cur':''}"><span class="dot">${i<cur||d.status==='delivered'?'✓':i+1}</span><b></b></li>`).join('');
   $('steps').querySelectorAll('b').forEach((b,i)=>b.textContent=t('st')[i]);

@@ -23,7 +23,7 @@ function show(){
   <div id="chg" hidden><label for="note" id="lnote" style="display:block;margin-bottom:6px"></label><textarea id="note" maxlength="500"></textarea><button class="btn ok" type="button" id="bSend" style="margin-top:10px"></button></div><p class="mute" id="err" role="alert"></p>`;
   $('card').querySelector('h1').textContent=t('h');$('pp').textContent=t('p');$('img').src=ord.drawing_url;$('img').alt=t('h');
   [['ln','n'],['lf','f'],['lm','m'],['lc','c'],['bOk','ok'],['bNo','no'],['lnote','note'],['bSend','send']].forEach(([id,k])=>$(id).textContent=t(k));
-  $('vn').textContent=ord.name_ar||ord.name_en||'';$('vf').textContent=FONTS[ord.font]||ord.font;$('vm').textContent=metal;$('vc').textContent=ord.chain+' cm';
+  $('vn').textContent=ord.name_ar||ord.name_en||'';if(ord.order_no)$('pp').textContent+=` (KH-${String(ord.order_no).padStart(4,'0')})`;$('vf').textContent=FONTS[ord.font]||ord.font;$('vm').textContent=metal;$('vc').textContent=ord.chain+' cm';
   $('bOk').onclick=()=>answer(true,'');$('bNo').onclick=()=>{$('chg').hidden=false;$('note').focus()};
   $('bSend').onclick=()=>{const n=$('note').value.trim();if(!n){$('note').focus();return}answer(false,n)};
 }

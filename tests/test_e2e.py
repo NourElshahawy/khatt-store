@@ -580,3 +580,19 @@ def test_rtl_order_on_a_390px_phone(page_factory):
     assert pg.evaluate("document.documentElement.scrollWidth") <= 390
     assert db_rows(pg)[0]["lang"] == "ar" and db_rows(pg)[0]["shipping"] == 4
     assert pg.errors == []
+
+
+def test_order_number_on_tracking_page_admin_card_and_every_email(page_factory):
+    o = make_order(order_no=7, status="cutting", paid=64, approval_token="a" * 24)
+    pg = page_factory(seed([o]))
+    pg.goto(f"{BASE}/track.html?o={o['ref_code']}&t={o['view_token']}")
+    expect(pg.locator("#meta")).to_contain_text("KH-0007")
+    pg = page_factory(seed([o], session=True))
+    open_sheet(pg)
+    expect(pg.locator(".oc").first).to_contain_text("KH-0007")
+    expect(pg.locator("#odS")).to_contain_text("KH-0007")
+    for kind in ("pay", "drawing", "balance", "ship"):
+        for lang in ("en", "ar"):
+            m = pg.evaluate(f"window.__mailTpl&&window.__mailTpl('{kind}',Object.assign({{}},{json.dumps(o)},{{lang:'{lang}'}}))")
+            assert m, "mailTpl not exposed for tests"
+            assert "KH-0007" in m["su"] and "KH-0007" in m["body"], (kind, lang)
