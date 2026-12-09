@@ -7,6 +7,7 @@ tests/fake_supabase.js, which mirrors the database rules in schema.sql.
     pip install pytest playwright && playwright install chromium
     pytest tests -q
 """
+import base64
 import json, re, threading, functools, http.server, socketserver, pathlib
 import pytest
 from playwright.sync_api import sync_playwright, expect
@@ -165,6 +166,62 @@ def test_style_dropdown_shows_the_name_in_each_font_and_works_by_keyboard(page_f
     expect(pg.locator("#done")).to_be_visible()
     assert db_rows(pg)[0]["font"] == "naskh"
     assert pg.errors == []
+
+
+PENDANT_CHECK = """async ([png, bg]) => {
+  const i = new Image(); i.src = 'data:image/png;base64,' + png; await i.decode();
+  const c = document.createElement('canvas'); c.width = i.width; c.height = i.height;
+  const x = c.getContext('2d'); x.drawImage(i, 0, 0);
+  const d = x.getImageData(0, 0, i.width, i.height).data, W = i.width, H = i.height, seam = 2, edge = 6;  // the outer 2px blend with the page (fractional position)
+  let inked = 0, touching = [];
+  for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) {
+    const k = (y * W + X) * 4, diff = Math.abs(d[k] - bg[0]) + Math.abs(d[k + 1] - bg[1]) + Math.abs(d[k + 2] - bg[2]);
+    if (diff < 60 || y < seam || y >= H - seam || X < seam || X >= W - seam) continue;
+    inked++;
+    if (y < edge || y >= H - edge || X < edge || X >= W - edge) touching.push([X, y]);
+  }
+  return {inked, touching: touching.length, first: touching[0] || null, W, H};
+}"""
+
+
+@pytest.mark.parametrize("width,height", [(1440, 900), (390, 844)])
+def test_live_preview_pendant_stays_inside_the_card(page_factory, width, height):
+    """Every font, short, 12-letter and Latin names: no pixel of the pendant may touch the card's edge."""
+    pg = page_factory(width=width, height=height)
+    pg.route(re.compile(r"fonts\.(googleapis|gstatic)\.com"), lambda r: r.continue_())  # the real fonts: their shapes are the point
+    pg.goto(f"{BASE}/index.html?lang=en")
+    pg.wait_for_timeout(500)
+    if not pg.evaluate("document.fonts.ready.then(()=>document.fonts.check('700 40px \"Aref Ruqaa\"','نور'))"):
+        pytest.skip("Google Fonts not reachable")
+    # leave only the pendant on a flat background
+    pg.add_style_tag(content="#velv,#chains,#tray .chip{display:none!important}#tray{background:rgb(200,169,140)!important;box-shadow:none!important;border-radius:0!important}")
+    failures = []
+    for font in ["ruqaa", "kufi", "naskh", "bold"]:
+        pg.click("#styleBtn")
+        pg.click(f"#sty-{font}")
+        for name in ["نور", "عبدالرحمنعلي", "عبدالرحمن عل", "Alexandra", "Maximilianus"]:
+            pg.fill("#nm", name)
+            pg.evaluate("document.fonts.ready")
+            pg.wait_for_timeout(150)
+            shot = base64.b64encode(pg.locator("#tray").screenshot()).decode()
+            r = pg.evaluate(PENDANT_CHECK, [shot, [200, 169, 140]])
+            if r["inked"] < 200 or r["touching"]:
+                failures.append((font, name, r))
+    assert failures == []
+    assert pg.errors == []
+
+
+def test_phone_bar_shows_when_the_total_is_off_screen_and_ids_are_unique(page_factory):
+    pg = page_factory(width=390, height=844)
+    pg.goto(f"{BASE}/index.html?lang=en")
+    pg.wait_for_timeout(400)
+    dupes = pg.evaluate("(()=>{const c={};document.querySelectorAll('[id]').forEach(e=>c[e.id]=(c[e.id]||0)+1);return Object.keys(c).filter(k=>c[k]>1)})()")
+    assert dupes == []
+    assert pg.evaluate("[...document.images].filter(i=>!i.getAttribute('src')).length") == 0
+    pg.evaluate("document.querySelector('#how').scrollIntoView()")
+    expect(pg.locator("#bar")).to_have_class(re.compile(r"\bshow\b"))
+    pg.evaluate("document.getElementById('totalBox').scrollIntoView()")
+    expect(pg.locator("#bar")).not_to_have_class(re.compile(r"\bshow\b"))
 
 
 def test_clear_button_and_preorder_button(page_factory):
@@ -365,6 +422,64 @@ def test_preorder_button_isolates_the_arabic_percent(page_factory):
     assert track == "/track"
 
 
+def test_tracking_page_shows_big_number_steps_pendant_and_money(page_factory):
+    o = make_order(status="approved", paid=27, font="kufi", metal="silver", name_ar="ليلى", order_no=4)
+    pg = page_factory(seed([o]))
+    pg.goto(f"{BASE}/track.html?o={o['ref_code']}&t={o['view_token']}")
+    expect(pg.locator("#ono")).to_have_text(re.compile(r"^KH-\d{4}$"))
+    assert pg.locator(".step").count() == 6
+    assert pg.locator(".step[aria-current=step]").count() == 1
+    expect(pg.locator(".step.cur")).to_contain_text("by hand")  # approved: "Being made by hand"
+    assert pg.locator(".step.done").count() == 3
+    expect(pg.locator("#tx")).to_have_text("ليلى")
+    assert "Reem Kufi" in pg.evaluate("getComputedStyle(document.getElementById('tx')).fontFamily")
+    assert pg.get_attribute("#tx", "fill") == "url(#g-silver)"
+    expect(pg.locator(".money .tot dd")).to_contain_text("$")
+    assert pg.errors == []
+
+
+def test_tracking_page_footer_is_translated_and_keeps_the_order_link(page_factory):
+    o = make_order(lang="ar")
+    pg = page_factory(seed([o]))
+    pg.goto(f"{BASE}/track.html?o={o['ref_code']}&t={o['view_token']}")
+    expect(pg.locator("#ono")).to_be_visible()
+    assert pg.evaluate("document.documentElement.dir") == "rtl"
+    expect(pg.locator("#fcG")).to_have_text("أدلة")
+    href = pg.get_attribute(".flang a[data-lang=fr]", "href")
+    assert f"o={o['ref_code']}" in href and f"t={o['view_token']}" in href and "lang=fr" in href
+    assert pg.get_attribute(".flang a[data-lang=ar]", "aria-current") == "true"
+    assert pg.get_attribute(".foot a[data-g='guide/chain-length']", "href") == "/ar/guide/chain-length"
+    pg.click(".flang a[data-lang=fr]")
+    expect(pg.locator("#fcG")).to_have_text("Guides")
+    assert pg.evaluate("document.documentElement.lang") == "fr"   # the chosen language wins over the order's
+
+
+def test_approval_page_shows_the_drawing_and_the_pendant(page_factory):
+    o = make_order(status="drawing_sent", approval_token="a" * 24, drawing_url="data:image/gif;base64,R0lGODlhAQABAAAAACw=", font="naskh", metal="silver")
+    pg = page_factory(seed([o]), width=390, height=844)
+    pg.goto(f"{BASE}/approve.html?o={o['ref_code']}&t={'a' * 24}")
+    expect(pg.locator(".drw img")).to_be_visible()
+    expect(pg.locator("#tray")).to_be_visible()
+    assert "Amiri" in pg.evaluate("getComputedStyle(document.getElementById('tx')).fontFamily")
+    assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert pg.errors == []
+
+
+@pytest.mark.parametrize("path", ["/index.html?lang=en", "/ar.html", "/guide/silver-care.html", "/track.html"])
+def test_footer_has_guides_help_contact_languages_and_copyright(page_factory, path):
+    pg = page_factory(width=390, height=844)
+    pg.goto(f"{BASE}{path}")
+    f = pg.locator("footer.foot")
+    assert f.locator(".fcol").count() == 3
+    assert f.locator("a[data-g]").count() == 4            # 3 guides + shipping
+    assert f.locator(".todo").count() == 3               # email, WhatsApp, Instagram: marked until the owner gives them
+    assert f.locator(".flang a").count() == 10
+    assert f.locator(".flang a[aria-current]").count() == 1
+    expect(f.locator(".copy")).to_have_text("© 2026 Khatt")
+    cols = pg.evaluate("[...document.querySelectorAll('.fin>*')].map(e=>Math.round(e.getBoundingClientRect().left))")
+    assert len(set(cols)) == 1, "one column on phones"
+
+
 # ---------- approval page ----------
 def test_customer_can_ask_for_a_change_then_approve(page_factory):
     o = make_order(status="drawing_sent", approval_token="a" * 24, drawing_url="data:image/gif;base64,R0lGODlhAQABAAAAACw=", lang="sv")
@@ -375,12 +490,11 @@ def test_customer_can_ask_for_a_change_then_approve(page_factory):
     pg.click("#bNo")
     pg.fill("#note", "Thicker letters please")
     pg.click("#bSend")
-    pg.wait_for_timeout(300)
+    expect(pg.locator("#card")).to_contain_text("new drawing")  # wait for the answer, not a fixed time
     assert db_rows(pg)[0]["status"] == "changes_requested"
     pg.goto(url)
-    pg.wait_for_timeout(500)
     pg.click("#bOk")
-    pg.wait_for_timeout(300)
+    expect(pg.locator("#card")).to_contain_text("goes to the jeweller")
     assert db_rows(pg)[0]["status"] == "approved"
     pg.goto(url)
     pg.wait_for_timeout(500)
@@ -526,7 +640,7 @@ def test_prerendered_pages_are_fresh_and_readable_without_js():
         assert len(h1) > 10
         ld = json.loads(re.search(r'application/ld\+json">(.*?)</script>', s).group(1))
         assert {x['@type'] for x in ld} == {'Organization', 'Product', 'FAQPage', 'BreadcrumbList'}
-        assert s.count('hreflang=') == 11 and 'rel="canonical"' in s
+        assert s.count('rel="alternate" hreflang=') == 11 and 'rel="canonical"' in s
         assert 'Supabase is connected' not in re.sub(r'<span[^>]*hidden>.*?</span>', '', s)
 
 
@@ -710,7 +824,7 @@ def test_order_number_on_tracking_page_admin_card_and_every_email(page_factory):
     o = make_order(order_no=7, status="cutting", paid=64, approval_token="a" * 24)
     pg = page_factory(seed([o]))
     pg.goto(f"{BASE}/track.html?o={o['ref_code']}&t={o['view_token']}")
-    expect(pg.locator("#meta")).to_contain_text("KH-0007")
+    expect(pg.locator("#ono")).to_have_text("KH-0007")  # the order number, big
     pg = page_factory(seed([o], session=True))
     open_sheet(pg)
     expect(pg.locator(".oc").first).to_contain_text("KH-0007")
@@ -789,6 +903,8 @@ def test_guide_page_is_prerendered_with_seo_tags(lang, path):
     h1 = re.search(r"<h1>([^<]+)</h1>", s).group(1)
     assert len(h1) > 10
     visible = re.sub(r"<!--.*?-->|<script.*?</script>|<style.*?</style>", "", s, flags=re.S)
+    # the only visible TODOs allowed: the footer's contact slots, until the owner gives the handles
+    visible = re.sub(r'<span class="todo" data-todo="(?:email|whatsapp|instagram)">.*?</span></li>', "", visible, flags=re.S)
     assert "TODO" not in visible and not re.search(r"\{[a-z]+\}", visible)
     assert "<script>" not in s, "no inline code (CSP)"
 

@@ -11,36 +11,59 @@ ms:{h:"Lukisan nama anda sudah siap",p:"Beginilah nama anda akan dipotong. Semak
 ur:{h:"آپ کا ڈیزائن تیار ہے",p:"آپ کا نام بالکل اسی طرح کاٹا جائے گا۔ شروع کرنے سے پہلے لکھائی اور شکل دیکھ لیں۔",n:"نام",f:"خط",m:"دھات",c:"زنجیر",ok:"منظور ہے — کٹائی شروع کریں",no:"مجھے تبدیلی چاہیے",note:"کیا تبدیل کریں؟",send:"درخواست بھیجیں",dOk:"شکریہ! آپ کا لاکٹ اب سنار کے پاس جا رہا ہے۔",dNo:"موصول ہو گیا — ہم نیا ڈیزائن بھیجیں گے۔",bad:"یہ لنک اب درست نہیں۔ ہماری ای میل کا جواب دیں، ہم مدد کریں گے۔",already:"آپ پہلے ہی جواب دے چکے ہیں — شکریہ۔",err:"آپ کا جواب نہیں بھیجا جا سکا۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔",wait:"ہم ابھی ڈیزائن تیار کر رہے ہیں — تیار ہونے پر ای میل آئے گی۔"},
 nl:{h:"Je tekening is klaar",p:"Precies zo wordt je naam gezaagd. Controleer de spelling en de vorm voordat we beginnen.",n:"Naam",f:"Letterstijl",m:"Metaal",c:"Ketting",ok:"Goedkeuren — begin met zagen",no:"Ik wil een wijziging",note:"Wat moeten we aanpassen?",send:"Verstuur mijn verzoek",dOk:"Dank je! Je stuk gaat nu naar de edelsmid.",dNo:"Ontvangen — we sturen je een nieuwe tekening.",bad:"Deze link is niet meer geldig. Beantwoord onze e-mail en we helpen je.",already:"Je hebt al geantwoord — dank je.",err:"Je antwoord kon niet worden verstuurd. Controleer je verbinding en probeer het opnieuw.",wait:"We maken je tekening nog klaar — je krijgt een e-mail zodra hij klaar is."}};
 const K=window.KHATT,$=id=>document.getElementById(id),qs=new URLSearchParams(location.search),o=qs.get('o')||'',tk=qs.get('t')||'';
-const FONTS={ruqaa:'Ruqaa · رقعة',kufi:'Kufi · كوفي',naskh:'Naskh · نسخ',bold:'Bold · عريض'};
+const P=window.KhattPendant;
 let L='en',sb=null,ord=null;
 const t=k=>(T[L]||T.en)[k];
-function setLang(l){L=T[l]?l:'en';const rtl=!!(K.langs.find(x=>x.c===L)||{}).rtl;document.documentElement.lang=L;document.documentElement.dir=rtl?'rtl':'ltr';document.title=t('h')+' — Khatt'}
-function msg(text,big){$('card').innerHTML=`<div class="done">${big?`<p class="big"></p>`:''}<p></p></div>`;const ps=$('card').querySelectorAll('p');if(big){ps[0].textContent=big;ps[1].textContent=text}else ps[0].textContent=text}
+const kt=k=>(K.t[L]||K.t.en)[k]||K.t.en[k]||'';
+function setLang(l){L=T[l]?l:'en';const rtl=!!(K.langs.find(x=>x.c===L)||{}).rtl;document.documentElement.lang=L;document.documentElement.dir=rtl?'rtl':'ltr';document.title=t('h')+' — Khatt';window.KhattChrome.localize(L)}
+function msg(text,big){
+  const c=$('card');c.className='sheet narrow msg';
+  c.innerHTML=`${big?'<span class="seal" aria-hidden="true">✓</span><p class="big"></p>':''}<p></p>`;
+  const ps=c.querySelectorAll('p');if(big){ps[0].textContent=big;ps[1].textContent=text}else ps[0].textContent=text;
+}
 function show(){
-  const metal=(K.t[L]||K.t.en)['m_'+ord.metal]||ord.metal;
-  $('card').innerHTML=`<h1></h1><p class="mute" id="pp"></p><img class="drw" id="img" alt=""><dl><dt id="ln"></dt><dd class="nm" id="vn"></dd><dt id="lf"></dt><dd id="vf"></dd><dt id="lm"></dt><dd id="vm"></dd><dt id="lc"></dt><dd id="vc"></dd></dl>
-  <button class="btn ok" type="button" id="bOk"></button><button class="btn no" type="button" id="bNo"></button>
-  <div id="chg" hidden><label for="note" id="lnote" style="display:block;margin-bottom:6px"></label><textarea id="note" maxlength="500"></textarea><button class="btn ok" type="button" id="bSend" style="margin-top:10px"></button></div><p class="mute" id="err" role="alert"></p>`;
-  $('card').querySelector('h1').textContent=t('h');$('pp').textContent=t('p');$('img').src=ord.drawing_url;$('img').alt=t('h');
+  const metal=kt('m_'+ord.metal)||ord.metal,name=ord.name_ar||ord.name_en||'';
+  const f=P.FONTS.find(x=>x.id===ord.font)||P.FONTS[0],m=P.METALS.find(x=>x.id===ord.metal)||P.METALS[0];
+  const c=$('card');c.className='sheet';
+  c.innerHTML=`<header class="head"><p class="kick" id="kick"></p><h1></h1><p class="mute" id="pp"></p></header>
+  <div class="cols"><figure class="drw"><img id="img" alt=""></figure>
+    <div class="side"><div id="pv"></div>
+      <dl class="spec"><dt id="ln"></dt><dd class="nm" id="vn"><bdi></bdi></dd><dt id="lf"></dt><dd id="vf"></dd><dt id="lm"></dt><dd id="vm"></dd><dt id="lc"></dt><dd id="vc"></dd></dl>
+      <div class="acts"><button class="btn" type="button" id="bOk"></button><button class="btn ghost" type="button" id="bNo"></button></div>
+      <div class="fm" id="chg" hidden><div><label for="note" id="lnote"></label><textarea class="in" id="note" maxlength="500"></textarea></div><button class="btn" type="button" id="bSend"></button></div>
+      <p class="err" id="err" role="alert"></p></div></div>`;
+  c.querySelector('h1').textContent=t('h');$('pp').textContent=t('p');$('img').src=ord.drawing_url;$('img').alt=t('h');
+  if(ord.order_no)$('kick').textContent='KH-'+String(ord.order_no).padStart(4,'0');else $('kick').hidden=true;
   [['ln','n'],['lf','f'],['lm','m'],['lc','c'],['bOk','ok'],['bNo','no'],['lnote','note'],['bSend','send']].forEach(([id,k])=>$(id).textContent=t(k));
-  $('vn').textContent=ord.name_ar||ord.name_en||'';if(ord.order_no)$('pp').textContent+=` (KH-${String(ord.order_no).padStart(4,'0')})`;$('vf').textContent=FONTS[ord.font]||ord.font;$('vm').textContent=metal;$('vc').textContent=ord.chain+' cm';
+  $('vn').firstChild.textContent=name;$('vf').textContent=`${f.en} · ${f.ar}`;$('vm').textContent=metal;$('vc').textContent='\u2066'+ord.chain+' cm\u2069';
+  // the name as a pendant, in its font and metal
+  $('pv').append($('trayTpl').content.cloneNode(true));$('pv').querySelector('[data-t=livePrev]').textContent=kt('livePrev');
+  $('svg').setAttribute('aria-label',`${metal} · ${name}`);
+  const draw=()=>P.draw(name,f,m);draw();document.fonts.load(`${f.w} 120px ${f.f}`,name).then(draw).catch(()=>{});P.watch($('tray'),draw);
   $('bOk').onclick=()=>answer(true,'');$('bNo').onclick=()=>{$('chg').hidden=false;$('note').focus()};
   $('bSend').onclick=()=>{const n=$('note').value.trim();if(!n){$('note').focus();return}answer(false,n)};
 }
 async function answer(ok,note){
-  document.querySelectorAll('.btn').forEach(b=>b.disabled=true);
+  document.querySelectorAll('#card .btn').forEach(b=>b.disabled=true);
   const {data,error}=await sb.rpc('answer_approval',{ref:o,tok:tk,ok,note});
-  if(error||!data){$('err').textContent=t('err');document.querySelectorAll('.btn').forEach(b=>b.disabled=false);return}
-  msg(ok?t('dOk'):t('dNo'),ok?'✓':'');
+  if(error||!data){$('err').textContent=t('err');document.querySelectorAll('#card .btn').forEach(b=>b.disabled=false);return}
+  msg(ok?t('dOk'):t('dNo'),ok?t('h'):'');
+}
+const has=l=>!!T[l];
+const chosen=window.KhattChrome.chosen(has);
+function firstLang(){
+  if(chosen)return chosen;
+  for(const c of navigator.languages||[navigator.language||'en']){const l=c.slice(0,2).toLowerCase();if(has(l))return l}
+  return 'en';
 }
 async function boot(){
-  setLang((navigator.language||'en').slice(0,2));
+  setLang(firstLang());
   if(!o||!tk)return msg(t('bad'));
   await new Promise((r,j)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js';s.onload=r;s.onerror=j;document.head.appendChild(s)});
   sb=window.supabase.createClient(K.config.SUPABASE_URL,K.config.SUPABASE_ANON_KEY);
   const {data,error}=await sb.rpc('get_approval',{ref:o,tok:tk});
   if(error||!data)return msg(t('bad'));
-  ord=data;setLang(ord.lang||L);
+  ord=data;setLang(chosen||ord.lang||L);
   if(!ord.drawing_url)return msg(t('wait'));
   if(!['drawing_sent','changes_requested'].includes(ord.status))return msg(t('already'));
   show();

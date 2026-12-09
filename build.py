@@ -92,8 +92,8 @@ def strip(s):
 def org():
     return {'@context': 'https://schema.org', '@type': 'Organization', '@id': SITE + '/#org', 'name': 'Khatt',
             'alternateName': 'خط', 'url': SITE + '/', 'logo': SITE + '/logo.svg',
-            'description': 'Arabic name necklaces cut by hand in 925 sterling silver in Cairo, shipped worldwide.',
-            'address': {'@type': 'PostalAddress', 'addressLocality': 'Cairo', 'addressCountry': 'EG'}}
+            'description': 'Arabic name necklaces cut by hand in 925 sterling silver, shipped worldwide.',
+            'address': {'@type': 'PostalAddress', 'addressCountry': 'EG'}}
 
 
 def crumbs(c, path=None, title=None):
@@ -142,6 +142,7 @@ TEXT_EL = re.compile(r'(<(\w+)\b[^>]*\sdata-t="(\w+)"[^>]*>)([^<]*)(</\2>)')
 
 def page(src, c):
     out = TEXT_EL.sub(lambda m: m.group(1) + (e(t(c, m.group(3)) or '', quote=False)) + m.group(5), src)
+    out = re.sub(r'<footer class="foot">.*?</footer>', lambda _: site_footer(c, 'store'), out, count=1, flags=re.S)
     out = re.sub(r'href="/track[^"]*" data-t="navTrack"', f'href="{track_href(c)}" data-t="navTrack"', out, count=1)
     out = re.sub(r'(<span data-t="preBtn">).*?(</span>)', lambda m: m.group(1) + pct_html(c, 'preBtn') + m.group(2), out, count=1)
     out = re.sub(r'data-ta="(\w+)" aria-label="[^"]*"', lambda m: f'data-ta="{m.group(1)}" aria-label="{e(t(c, m.group(1)) or "")}"', out)
@@ -235,7 +236,70 @@ LOGO = {}
 def logos(src):
     found = re.findall(r'<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Khatt" viewBox="0 0 300 120">.*?</svg>', src, re.S)
     assert len(found) == 2, 'index.html should hold the header and the footer logo'
-    LOGO['head'], LOGO['foot'] = found
+    LOGO['head'] = found[0]
+    LOGO['foot'] = found[0].replace('id="kg0"', 'id="kgf"').replace('url(#kg0)', 'url(#kgf)')  # footer sits on paper too
+
+
+# ---------- site header and footer (store, guides, tracking and approval pages) ----------
+CONTACT = K.get('contact') or {}
+ICON = {
+    'email': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>',
+    'whatsapp': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8.4 19z"/><path d="M9 8.6c.2 2.9 2.6 5.6 6 6.4l1-1.6-2-1-1 .9c-1.2-.5-2.2-1.5-2.7-2.7l.9-1-1-2z"/></svg>',
+    'instagram': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".9" fill="currentColor"/></svg>',
+}
+
+
+def contact_links(c):
+    """Footer contact list. A handle missing from content.js (contact) becomes a visibly marked TODO slot."""
+    em = (CONTACT.get('email') or '').strip()
+    wa = re.sub(r'\D', '', CONTACT.get('whatsapp') or '')
+    ig = (CONTACT.get('instagram') or '').strip().lstrip('@')
+    rows = [('email', 'fMail', t(c, 'fMail'), f'mailto:{em}' if em else '', em),
+            ('whatsapp', '', 'WhatsApp', f'https://wa.me/{wa}' if wa else '', f'+{wa}' if wa else ''),
+            ('instagram', '', 'Instagram', f'https://www.instagram.com/{ig}/' if ig else '', f'@{ig}' if ig else '')]
+    out = ''
+    for key, tk, label, href, shown in rows:
+        lab = f'<span{f" data-t={chr(34)}{tk}{chr(34)}" if tk else ""}>{e(label)}</span>'
+        if href:
+            ext = '' if key == 'email' else ' target="_blank" rel="noopener"'
+            out += f'<li><a href="{e(href)}"{ext}>{ICON[key]}{lab}<small dir="ltr">{e(shown)}</small></a></li>'
+        else:
+            out += (f'<li><!-- TODO(khatt): contact.{key} in content.js --><span class="todo" data-todo="{key}">'
+                    f'{ICON[key]}{lab}<small>TODO</small></span></li>')
+    return out
+
+
+def missing_contacts():
+    return [k for k in ('email', 'whatsapp', 'instagram') if not (CONTACT.get(k) or '').strip()]
+
+
+def site_header(c, kind='guide'):
+    """kind 'app' (track, approve): links carry data-home / data-g so js/chrome.js can switch their language."""
+    return (f'<header class="nav"><div class="navin"><a class="logo" href="{rel(c)}" data-home="" aria-label="Khatt">{LOGO["head"]}</a>'
+            f'<nav class="menu" aria-label="Main"><a class="mh" href="{rel(c)}#how" data-home="#how" data-t="navHow">{e(t(c, "navHow"))}</a>'
+            f'<a href="{track_href(c)}" data-t="navTrack">{e(t(c, "navTrack"))}</a></nav>'
+            f'<a class="nbtn" href="{rel(c)}#order" data-home="#order" data-t="orderBtn">{e(t(c, "orderBtn"))}</a></div></header>')
+
+
+def site_footer(c, kind, path=''):
+    """kind: 'store' (anchors on the same page), 'guide', or 'app' (track/approve: language links keep the order link)."""
+    home = '' if kind == 'store' else rel(c)
+
+    def g(p, k):
+        return f'<a href="{rel(c, p)}" data-g="{p}" data-t="{k}">{e(t(c, k))}</a>'
+
+    def lang_href(l):
+        return f'?lang={l}' if kind == 'app' else rel(l, path)
+    langs = ''.join(f'<li><a href="{lang_href(l["c"])}" data-lang="{l["c"]}" hreflang="{l["c"]}" lang="{l["c"]}"'
+                    f'{" aria-current=" + chr(34) + "true" + chr(34) if l["c"] == c else ""}>{e(l["n"])}</a></li>' for l in LANGS)
+    return f'''<footer class="foot"><div class="fin">
+<div class="fbrand"><a class="logo" href="{rel(c)}" data-home="" aria-label="Khatt">{LOGO['foot']}</a><p data-t="foot">{e(t(c, "foot"))}</p></div>
+<nav class="fcol" aria-labelledby="fcG"><h2 id="fcG" data-t="fGuides">{e(t(c, "fGuides"))}</h2><ul><li>{g("guide/chain-length", "g_chain_l")}</li><li>{g("guide/arabic-fonts", "g_fonts_l")}</li><li>{g("guide/silver-care", "g_care_l")}</li></ul></nav>
+<nav class="fcol" aria-labelledby="fcH"><h2 id="fcH" data-t="fHelp">{e(t(c, "fHelp"))}</h2><ul><li><a href="{track_href(c)}" data-t="navTrack">{e(t(c, "navTrack"))}</a></li><li>{g("shipping", "g_ship_l")}</li><li><a href="{home}#faq" data-home="#faq" data-t="faqH">{e(t(c, "faqH"))}</a></li></ul></nav>
+<div class="fcol"><h2 data-t="fContact">{e(t(c, "fContact"))}</h2><ul class="fct">{contact_links(c)}</ul></div>
+</div>
+<div class="fbot"><nav class="flang" aria-labelledby="fcL"><h2 id="fcL" data-t="fLang">{e(t(c, "fLang"))}</h2><ul>{langs}</ul></nav><small class="copy" dir="ltr">© 2026 Khatt</small></div>
+</footer>'''
 
 
 BODIES = {'guide/chain-length': body_chain, 'guide/arabic-fonts': body_fonts,
@@ -253,9 +317,6 @@ def guide_page(c, g):
            'description': desc, 'inLanguage': c, 'url': url(c, path), 'image': PHOTO,
            'mainEntityOfPage': url(c, path), 'publisher': {'@id': SITE + '/#org'},
            **({'author': {'@id': SITE + '/#org'}} if kind == 'Article' else {})}]
-    others = ''.join(f'<li><a href="{rel(c, o[0])}">{e(t(c, o[1]))}</a></li>' for o in GUIDES if o != g)
-    langs = ''.join(f'<li><a href="{rel(l["c"], path)}" hreflang="{l["c"]}" lang="{l["c"]}"'
-                    f'{" aria-current=" + chr(34) + "page" + chr(34) if l["c"] == c else ""}>{e(l["n"])}</a></li>' for l in LANGS)
     fonts = GUIDE_FONTS + (FONT_PAGE_FONTS if path == 'guide/arabic-fonts' else '') + '&display=swap'
     script = '<script src="/js/guide.js" defer></script>' if path == 'guide/arabic-fonts' else ''
     return f'''<!DOCTYPE html>
@@ -272,7 +333,7 @@ def guide_page(c, g):
 {script}
 </head>
 <body>
-<header class="nav"><div class="navin"><a class="logo" href="{rel(c)}" aria-label="Khatt">{LOGO['head']}</a><nav class="menu" aria-label="Main"><a class="mh" href="{rel(c)}#how">{e(t(c, "navHow"))}</a><a href="{track_href(c)}">{e(t(c, "navTrack"))}</a></nav><a class="nbtn" href="{rel(c)}#order">{e(t(c, "orderBtn"))}</a></div></header>
+{site_header(c)}
 <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="{rel(c)}">{e(t(c, "g_home"))}</a></li><li aria-current="page">{e(title)}</li></ol></nav>
 <main class="guide">
 <h1>{e(title)}</h1>
@@ -280,15 +341,25 @@ def guide_page(c, g):
 {BODIES[path](c)}
 <p class="cta"><a class="btn" href="{rel(c)}">{e(t(c, "orderBtn"))}</a></p>
 </main>
-<footer class="foot">
-<a class="logo" href="{rel(c)}" aria-label="Khatt">{LOGO['foot']}</a>
-<nav aria-label="{e(t(c, "g_more"))}"><h2>{e(t(c, "g_more"))}</h2><ul>{others}</ul></nav>
-<nav aria-label="Language"><ul class="langs">{langs}</ul></nav>
-<p>{e(t(c, "foot"))}</p>
-</footer>
+{site_footer(c, 'guide', path)}
 </body>
 </html>
 '''
+
+
+def app_pages(src):
+    """track.html and approve.html are written by hand; fill their marked slots with the site header and footer
+    (English: js/chrome.js switches the language) and the live pendant: the SVG defs and the preview card from index.html."""
+    defs = re.search(r'<svg width="0" height="0" style="position:absolute" aria-hidden="true">.*?</svg>', src, re.S).group(0)
+    tray = re.search(r'<div class="prev" id="tray">.*?</svg>\s*</div>', src, re.S).group(0)
+    parts = {'head': site_header('en', 'app'), 'foot': site_footer('en', 'app'),
+             'pendant': defs + '\n<template id="trayTpl">' + tray + '</template>'}
+    for name in ('track.html', 'approve.html'):
+        html_ = (ROOT / name).read_text(encoding='utf-8')
+        for k, v in parts.items():
+            assert f'<!--{k}-->' in html_, f'{name} needs <!--{k}--><!--/{k}-->'
+            html_ = re.sub(rf'<!--{k}-->.*?<!--/{k}-->', lambda _: f'<!--{k}-->{v}<!--/{k}-->', html_, count=1, flags=re.S)
+        write(name, html_)
 
 
 # ---------- crawler files ----------
@@ -317,7 +388,7 @@ def write_crawler_files():
     guides = ''.join(f"- [{t('en', g[2])}]({url('en', g[0])}): {t('en', g[3])}\n" for g in GUIDES)
     write('llms.txt', f"""# Khatt (خط)
 
-> Arabic name necklaces. Type a name, see it as a pendant, order it. Each piece is cut by hand in 925 sterling silver in Cairo after the order and shipped worldwide.
+> Arabic name necklaces. Type a name, see it as a pendant, order it. Each piece is cut by hand in 925 sterling silver after the order and shipped worldwide.
 
 - Price: {CUR}{PRICE} for the pendant and chain (40, 45 or 50 cm), plus shipping by region.
 - Payment: half when ordering ({CUR}{DEP} on a {CUR}{PRICE} piece), the rest when the piece is ready, before shipping.
@@ -358,10 +429,13 @@ def main():
         write('index.html' if c == 'en' else f'{c}.html', page(src, c))
         for g in GUIDES:
             write((f'{g[0]}.html' if c == 'en' else f'{c}/{g[0]}.html'), guide_page(c, g))
+    app_pages(page(src, 'en'))
     write_crawler_files()
     write_function_data()
     print(f'built {len(CODES)} store pages + {len(CODES) * len(GUIDES)} guide pages, robots.txt, sitemap.xml, llms.txt, '
-          'functions/_lib/data.js')
+          'functions/_lib/data.js, track.html, approve.html')
+    if missing_contacts():
+        print('TODO: footer contact handles missing in content.js (contact): ' + ', '.join(missing_contacts()))
 
 
 if __name__ == '__main__':
