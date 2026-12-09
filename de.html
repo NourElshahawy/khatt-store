@@ -7,7 +7,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="image" href="/photos/silver-nour-1200.webp" imagesrcset="/photos/silver-nour-640.webp 640w, /photos/silver-nour-1200.webp 1200w" imagesizes="(min-width:901px) 36vw, 70vw" fetchpriority="high">
+<link rel="preload" as="image" href="/photos/velvet-900.webp" imagesrcset="/photos/velvet-600.webp 600w, /photos/velvet-900.webp 900w" imagesizes="(min-width:901px) 36vw, 70vw" fetchpriority="high">
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Figtree:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Aref+Ruqaa:wght@700&family=Reem+Kufi:wght@600&family=Amiri:wght@400;700&family=Lalezar&display=swap">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Figtree:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Aref+Ruqaa:wght@700&family=Reem+Kufi:wght@600&family=Amiri:wght@400;700&family=Lalezar&display=swap" rel="stylesheet">
 <link href="/css/chrome.css" rel="stylesheet">
@@ -133,8 +133,7 @@ details.noar label{display:grid;gap:6px;margin-top:6px}
 .c-strip .rim{background:#6a1a22 var(--noise);-webkit-mask:var(--torn-c) 0 0/100% 100%;mask:var(--torn-c) 0 0/100% 100%;display:grid;align-content:space-evenly;justify-items:center;overflow:hidden}
 .c-strip span{font-family:"Aref Ruqaa",serif;font-weight:700;font-size:14cqw;line-height:.9;color:rgba(242,214,196,.42)}
 .c-orn{inset-inline-end:-3%;top:1%;width:23%;height:56%;z-index:1;transform:rotate(1.5deg)}
-.c-orn .rim{background:#e4d2b9 var(--noise);-webkit-mask:var(--torn-d) 0 0/100% 100%;mask:var(--torn-d) 0 0/100% 100%}
-.c-orn svg{position:absolute;inset:8% 10%;width:80%;height:84%;color:#6b4b36}
+.c-orn img{inset:0;width:100%;height:100%;-webkit-mask:var(--torn-d) 0 0/100% 100%;mask:var(--torn-d) 0 0/100% 100%}
 .c-tape{position:absolute;inset-inline-start:39%;top:.5%;width:15%;height:8%;z-index:6;background:rgba(214,188,146,.82) var(--noise);transform:rotate(-5deg);-webkit-mask:var(--torn-d) 0 0/100% 100%;mask:var(--torn-d) 0 0/100% 100%}
 .c-inset{inset-inline-start:2%;top:59%;width:33%;height:37%;z-index:5;transform:rotate(-3deg)}
 .c-inset .rim{-webkit-mask:var(--torn-c) 0 0/100% 100%;mask:var(--torn-c) 0 0/100% 100%}
@@ -142,8 +141,8 @@ details.noar label{display:grid;gap:6px;margin-top:6px}
 .c-clip{position:absolute;inset-inline-start:9%;top:54.5%;width:4.2%;z-index:7;transform:rotate(14deg);color:#8d9399}
 .c-sketch{inset-inline-end:-2%;bottom:1%;width:50%;height:36%;z-index:4;transform:rotate(-2.5deg)}
 .c-sketch .rim{background:#ece0cd var(--noise);-webkit-mask:var(--torn-a) 0 0/100% 100%;mask:var(--torn-a) 0 0/100% 100%}
-.c-sketch svg{position:absolute;inset:0;width:100%;height:100%}
-.c-pencil{position:absolute;inset-inline-end:1%;bottom:13%;width:30%;z-index:8;transform:rotate(-24deg)}
+.c-sketch img{inset:4% 6%;width:88%;height:92%;object-fit:contain;mix-blend-mode:multiply}
+.c-pencil{position:absolute;inset-inline-end:1%;bottom:13%;width:30%;height:auto;z-index:8;transform:rotate(-24deg);filter:drop-shadow(2px 5px 4px rgba(60,35,20,.28))}
 @media(min-width:901px){.prev{aspect-ratio:3/1}}
 @media(max-width:900px){
   .hero{grid-template-columns:minmax(0,1fr);padding:22px max(4vw,16px) 28px}
@@ -188,14 +187,14 @@ details.noar label{display:grid;gap:6px;margin-top:6px}
     </ul>
   </div>
   <div class="collage">
-    <div class="pc c-orn" aria-hidden="true"><div class="rim"></div><svg viewBox="0 0 120 220" fill="none" stroke="currentColor" stroke-linecap="round"><text x="60" y="58" text-anchor="middle" font-family="Aref Ruqaa,serif" font-size="58" fill="currentColor" stroke="none" opacity=".55">ول</text><g opacity=".5" stroke-width=".8"><rect x="14" y="86" width="92" height="118"/><rect x="20" y="92" width="80" height="106"/><path d="M60 98c-14 12-14 28 0 40 14-12 14-28 0-40zM60 138c-14 12-14 28 0 40 14-12 14-28 0-40zM26 145c12-8 22-8 34 0-12 8-22 8-34 0zM94 145c-12-8-22-8-34 0 12 8 22 8 34 0zM36 110c8 4 10 10 8 18M84 110c-8 4-10 10-8 18M36 180c8-4 10-10 8-18M84 180c-8-4-10-10-8-18"/></g></svg></div>
+    <div class="pc c-orn" aria-hidden="true"><img src="/photos/ornament-360.webp" width="360" height="940" loading="lazy" decoding="async" alt=""></div>
     <div class="pc c-strip" aria-hidden="true"><div class="rim"><span>ن</span><span>و</span><span>ف</span></div></div>
-    <figure class="pc c-main" style="margin:0"><div class="rim"></div><img src="/photos/silver-nour-1200.webp" srcset="/photos/silver-nour-640.webp 640w, /photos/silver-nour-1200.webp 1200w" sizes="(min-width:901px) 36vw, 70vw" width="1200" height="1200" fetchpriority="high" decoding="async" alt="Handmade 925 sterling silver Arabic name necklace on burgundy velvet"></figure>
+    <figure class="pc c-main" style="margin:0"><div class="rim"></div><img src="/photos/velvet-900.webp" srcset="/photos/velvet-600.webp 600w, /photos/velvet-900.webp 900w" sizes="(min-width:901px) 36vw, 70vw" width="900" height="1350" fetchpriority="high" decoding="async" alt="Handmade 925 sterling silver Arabic name necklace on burgundy velvet"></figure>
     <div class="c-tape" aria-hidden="true"></div>
-    <div class="pc c-sketch" aria-hidden="true"><div class="rim"></div><svg viewBox="0 0 400 220" fill="none" stroke="#5d4a3c" stroke-linecap="round"><g opacity=".35" stroke-width=".7"><path d="M40 150h320M40 108h320M60 60l260 140M120 40l40 170M300 30l-60 180"/><circle cx="230" cy="120" r="62"/><path d="M90 175c40 20 90 22 150 4"/></g><text x="215" y="158" text-anchor="middle" direction="rtl" font-family="Aref Ruqaa,serif" font-size="120" font-weight="700" stroke-width="1.3" opacity=".75">نور</text><text x="218" y="161" text-anchor="middle" direction="rtl" font-family="Aref Ruqaa,serif" font-size="120" font-weight="700" stroke-width=".6" opacity=".45">نور</text></svg></div>
-    <div class="pc c-inset" aria-hidden="true"><div class="rim"></div><img src="/photos/packaging-480.webp" width="480" height="480" loading="lazy" decoding="async" alt=""></div>
+    <div class="pc c-sketch" aria-hidden="true"><div class="rim"></div><img src="/photos/sketch-760.webp" width="760" height="630" loading="lazy" decoding="async" alt=""></div>
+    <div class="pc c-inset" aria-hidden="true"><div class="rim"></div><img src="/photos/saw-520.webp" width="520" height="650" loading="lazy" decoding="async" alt=""></div>
     <svg class="c-clip" viewBox="0 0 24 80" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M8 22v38a6 6 0 0012 0V12a9 9 0 00-18 0v52a11 11 0 0022 0V24"/></svg>
-    <svg class="c-pencil" viewBox="0 0 240 28" aria-hidden="true"><path d="M2 14l26-9v18z" fill="#d9b98f"/><path d="M2 14l9-3v6z" fill="#3c3a38"/><rect x="28" y="5" width="150" height="18" fill="#b8bcc0"/><path d="M28 9h150M28 14h150M28 19h150" stroke="#8d9399" stroke-width="1"/><rect x="178" y="4" width="22" height="20" rx="2" fill="#9aa0a6"/><path d="M182 4v20M187 4v20M192 4v20M197 4v20" stroke="#7d838a" stroke-width="1"/><rect x="200" y="5" width="36" height="18" rx="4" fill="#c9a98a"/></svg>
+    <img class="c-pencil" src="/photos/pencil-420.webp" width="420" height="60" loading="lazy" decoding="async" alt="" aria-hidden="true">
   </div>
 </section>
 
