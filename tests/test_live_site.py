@@ -95,7 +95,8 @@ def test_share_card_renders_and_downloads(page):
     page.wait_for_load_state("networkidle")
     # the button lives on the success screen; a real order is not placed here, so press it from script
     page.evaluate("document.getElementById('mkCard').click()")
-    wait_js(page, "document.getElementById('cardImg').src.startsWith('data:image/png')")
+    # #cardImg is created only once the card is drawn (after the fonts load): poll null-safe
+    wait_js(page, "document.getElementById('cardImg')?.src.startsWith('data:image/png')")
     with page.expect_download() as d:
         page.click("#cardShare")
     assert d.value.suggested_filename == "khatt-name.png"
