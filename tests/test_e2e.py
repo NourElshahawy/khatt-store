@@ -17,7 +17,7 @@ FAKE = (ROOT / "tests" / "fake_supabase.js").read_text(encoding="utf-8")
 # Turnstile stand-in: hands out window.__TS_TOKEN ("ok-token" passes the fake siteverify, "" never solves)
 FAKE_TURNSTILE = """window.__tsLoaded=(window.__tsLoaded||0)+1;window.turnstile={
   render(el,o){this.o=o;this.give();return 'w1'},
-  give(){const t=window.__TS_TOKEN;if(t)setTimeout(()=>this.o.callback(t),10)},
+  give(){const t=window.__TS_TOKEN;if(t)setTimeout(()=>this.o.callback(t),window.__TS_DELAY||10)},
   reset(){window.__tsResets=(window.__tsResets||0)+1;this.give()},remove(){},getResponse(){return window.__TS_TOKEN}};"""
 PORT = 8791
 BASE = f"http://localhost:{PORT}"
@@ -680,13 +680,56 @@ def test_success_shows_a_readable_order_number(page_factory):
     assert pg.errors == []
 
 
-def test_turnstile_loads_only_at_the_last_step(page_factory):
-    pg = page_factory(height=700)
+def test_turnstile_loads_only_when_the_order_starts(page_factory):
+    pg = page_factory(width=1280, height=900)   # the order total is near the fold here: it must not trigger a load
     open_store(pg)
+    pg.wait_for_timeout(800)
     assert pg.evaluate("window.__tsLoaded||0") == 0
-    pg.focus("#fn")
+    pg.click("#preBtn")
     pg.wait_for_timeout(300)
     assert pg.evaluate("window.__tsLoaded") == 1
+    pg.focus("#fn")   # the address step does not load it twice
+    pg.wait_for_timeout(300)
+    assert pg.evaluate("window.__tsLoaded") == 1
+
+
+def fill_without_focus(pg, country="SE"):
+    """Fill the order form by script (no focus events), like autofill: Turnstile has not been loaded yet."""
+    pg.evaluate("""c=>{const set=(id,v)=>{const el=document.getElementById(id);el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))};
+      set('nm','ليلى');set('fn','Laila Svensson');set('fmail','laila@example.com');set('fp','+46 70 123 4567');
+      set('fcity','Stockholm');set('faddr','Drottninggatan 1');set('fzip','111 51');
+      const s=document.getElementById('fc');s.value=c;s.dispatchEvent(new Event('change',{bubbles:true}))}""", country)
+
+
+def test_submit_before_turnstile_loaded_loads_it_and_waits_for_the_token(page_factory):
+    pg = page_factory()
+    open_store(pg)
+    pg.evaluate("window.__TS_DELAY=2500")   # a slow check: longer than the order call would take
+    fill_without_focus(pg)
+    assert pg.evaluate("window.__tsLoaded||0") == 0
+    pg.evaluate("document.getElementById('f').requestSubmit()")
+    expect(pg.locator("#fsub")).to_be_disabled()          # busy while it waits
+    expect(pg.locator("#done")).to_be_visible(timeout=10000)
+    assert pg.evaluate("window.__tsLoaded") == 1
+    assert pg.api["calls"] == 1 and len(db_rows(pg)) == 1
+    assert pg.errors == []
+
+
+def test_submit_retries_a_turnstile_script_that_failed_to_load(page_factory):
+    pg = page_factory()
+    tries = []
+
+    def flaky(route):
+        tries.append(1)
+        if len(tries) == 1:
+            return route.abort()
+        route.fulfill(body=FAKE_TURNSTILE, content_type="application/javascript")
+    pg.route(re.compile(r"challenges\.cloudflare\.com/turnstile/"), flaky)
+    open_store(pg)
+    fill_without_focus(pg)
+    pg.evaluate("document.getElementById('f').requestSubmit()")
+    expect(pg.locator("#done")).to_be_visible(timeout=10000)
+    assert len(tries) == 2 and len(db_rows(pg)) == 1
 
 
 def test_a_lost_answer_then_retry_returns_the_same_order(page_factory):

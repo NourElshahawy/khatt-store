@@ -148,7 +148,7 @@ const orderNo=n=>n?'KH-'+String(n).padStart(4,'0'):'';
 const uuid=()=>{if(crypto.randomUUID)return crypto.randomUUID();const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`};
 const clientOrderId=()=>{let id=ss.get('khatt_coid');if(!/^[0-9a-f-]{36}$/i.test(id||'')){id=uuid();ss.set('khatt_coid',id)}return id};
 
-// Turnstile (bot check): loaded only once the visitor reaches the last step
+// Turnstile (bot check): loaded only when the visitor starts the order (Pre-order button, address step) or submits
 const TS_KEY=CFG.TURNSTILE_SITE_KEY||'';
 let tsP=null,tsId=null,tsTok='',tsWait=[];
 function tsLoad(){
@@ -160,10 +160,17 @@ function tsLoad(){
     .catch(()=>{tsP=null});
   return tsP;
 }
-async function tsToken(){if(!TS_KEY)return '';await tsLoad();if(tsTok)return tsTok;return new Promise(r=>{tsWait.push(r);setTimeout(()=>r(tsTok),15000)})}
+// At submit: load Turnstile if it is not there yet (one retry if the script failed), then wait for the token.
+// 60s leaves time for a visible "Verify you are human" check; with no token the server answers captcha_failed.
+async function tsToken(){
+  if(!TS_KEY)return '';
+  for(let i=0;i<2&&tsId==null;i++)await tsLoad();
+  if(tsTok)return tsTok;
+  return new Promise(r=>{tsWait.push(r);setTimeout(()=>r(tsTok),60000)});
+}
 function tsReset(){tsTok='';try{if(tsId!=null)window.turnstile.reset(tsId)}catch(e){}}
 $('s5').addEventListener('focusin',tsLoad,{once:true});
-new IntersectionObserver((es,ob)=>{if(es.some(en=>en.isIntersecting)){tsLoad();ob.disconnect()}},{rootMargin:'200px'}).observe($('totalBox'));
+$('preBtn').addEventListener('click',tsLoad,{once:true}); // the visitor starts the order: get the check ready (not on page load)
 
 const ERR={captcha_failed:'eCaptcha',rate_limited:'eRate',drop_full:'eFull',metal_unavailable:'eMetal'};
 const FIELD={name:['e1','nm'],name_ar:['e1','nm'],name_en:['e1','fe'],full_name:['e5','fn'],email:['e3','fmail'],phone:['e6','fp'],country:['e2','fc'],city:['e7','fcity'],address:['e7','faddr'],postal_code:['eField','fzip'],gift_note:['eField','gnote'],metal:['eMetal','metals']};
